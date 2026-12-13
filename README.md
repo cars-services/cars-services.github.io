@@ -72,11 +72,11 @@ npm run verify:admin  # панель: вход по email, сохранение,
 ## Публикация на GitHub Pages
 
 ```bash
-git remote add origin https://github.com/ВАШ-ЛОГИН/garant-avto.git
+git remote add origin https://github.com/cars-services/cars-services.github.io.git
 git push -u origin main
 ```
 
-В репозитории: **Settings → Pages → Source: Deploy from a branch → main / (root)**. Через минуту сайт откроется на `https://ВАШ-ЛОГИН.github.io/garant-avto/`.
+В репозитории: **Settings → Pages → Source: Deploy from a branch → main / (root)**. Через минуту сайт откроется на `https://cars-services.github.io/`.
 
 Перед публикацией впишите `url` и `anonKey` в `backend-config.js` — файл коммитится вместе с сайтом. Если оставить их пустыми, сайт работает как витрина: услуги и контакты видны, запись отвечает «онлайн-запись пока не подключена».
 
