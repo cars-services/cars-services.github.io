@@ -312,3 +312,110 @@ input[type="file"].input::file-selector-button {
 @media (max-width: 359px) {
   .tab { padding: 8px; font-size: 11.5px; letter-spacing: 0.02em; }
 }
+
+/* ---------- Переключатель сайта ---------- */
+.sitebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.sitebar-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sitebar-select { max-width: 260px; }
+.sitebar-link { font-size: 13.5px; color: var(--accent); text-decoration: none; }
+.sitebar-link:hover { text-decoration: underline; }
+.sitebar-status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(70, 210, 130, 0.14);
+  color: #57d68d;
+}
+.sitebar-status.is-draft {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+
+/* ---------- Вкладка «Сайты» ---------- */
+.subhead { margin: 28px 0 12px; font-size: 20px; }
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: 14px;
+  color: var(--text);
+}
+.sites-list, .members-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.site-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.site-row-main { display: grid; gap: 4px; min-width: 0; }
+.site-row-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.site-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+.site-badge.is-live { background: rgba(70, 210, 130, 0.14); color: #57d68d; }
+.site-row-meta { font-size: 13px; color: var(--muted); }
+.site-row-url { font-size: 13px; color: var(--accent); text-decoration: none; }
+.site-row-url:hover { text-decoration: underline; }
+.site-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.access-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.access-box form { margin: 0; }
+.invite-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+  word-break: break-all;
+}
+.invite-link { color: var(--accent); }
+.member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font-size: 14px;
+}
+.member-empty { padding: 10px 0; font-size: 13.5px; color: var(--muted); }

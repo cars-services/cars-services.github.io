@@ -88,6 +88,9 @@ async function main() {
     async function goto(urlPath) {
       await send("Page.navigate", { url: BASE + urlPath });
       await waitFor(async () => (await evalJS("document.readyState")) === "complete");
+      /* alert() в headless-режиме вешает вкладку: подменяем на no-op, а
+         ошибки всё равно видны в консоли страницы. */
+      await evalJS("window.alert = function () {}; window.confirm = function () { return true; };");
       await sleep(500);
     }
 
@@ -122,6 +125,13 @@ async function main() {
       };
     })()`);
 
+    out.siteBar = await evalJS(`({
+      link: document.getElementById('site-link').href,
+      status: document.getElementById('site-status').textContent,
+      brand: document.querySelector('.admin-brand').textContent,
+      options: Array.from(document.getElementById('site-select').options).map(o => o.value)
+    })`);
+
     out.tabs = await evalJS("Array.from(document.querySelectorAll('.tabs [role=tab]')).map((b) => b.dataset.tab)");
 
     /* Регрессия: сразу после входа формы должны быть заполнены с сервера,
@@ -145,6 +155,7 @@ async function main() {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: "mock-anon-key-for-local-checks" },
       body: JSON.stringify({
+        p_slug: "garant-avto",
         p_iso: today, p_phone: "+7 (900) 111-22-33",
         p_reason: "Компьютерная диагностика",
         p_client_id: "admin-verify-device-0001"
@@ -165,8 +176,8 @@ async function main() {
       document.getElementById('f-phone').value = '8 495 111-22-33';
       document.getElementById('data-form').requestSubmit();
       await new Promise((r) => setTimeout(r, 1000));
-      const rows = await (await fetch('/rest/v1/settings?id=eq.1&select=data', { cache: 'no-store' })).json();
-      return { phone: rows[0].data.phone, status: document.getElementById('data-status').textContent.trim() };
+      const d = (await (await fetch('/rest/v1/rpc/site_config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_slug: 'garant-avto' }) })).json()).data;
+      return { phone: d.phone, status: document.getElementById('data-status').textContent.trim() };
     })()`);
 
     /* Услуги: правка цены сохраняется */
@@ -179,11 +190,11 @@ async function main() {
       price.dispatchEvent(new Event('input', { bubbles: true }));
       document.getElementById('save-services').click();
       await new Promise((r) => setTimeout(r, 1000));
-      const rows = await (await fetch('/rest/v1/settings?id=eq.1&select=data', { cache: 'no-store' })).json();
+      const d = (await (await fetch('/rest/v1/rpc/site_config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_slug: 'garant-avto' }) })).json()).data;
       return JSON.stringify({
         rows: document.querySelectorAll('#services-editor .service-editor').length,
-        price: rows[0].data.services[0] ? rows[0].data.services[0].price : null,
-        total: rows[0].data.services.length,
+        price: d.services[0] ? d.services[0].price : null,
+        total: d.services.length,
         status: document.getElementById('services-status').textContent.trim()
       });
     })()`);
@@ -194,9 +205,48 @@ async function main() {
       document.getElementById('f-accent').value = '#ff7a00';
       document.getElementById('design-form').requestSubmit();
       await new Promise((r) => setTimeout(r, 1000));
-      const rows = await (await fetch('/rest/v1/settings?id=eq.1&select=data', { cache: 'no-store' })).json();
-      return { accent: rows[0].data.accent, status: document.getElementById('design-status').textContent.trim() };
+      const d = (await (await fetch('/rest/v1/rpc/site_config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_slug: 'garant-avto' }) })).json()).data;
+      return { accent: d.accent, status: document.getElementById('design-status').textContent.trim() };
     })()`);
+
+    /* Новый сайт: создаём через панель, проверяем черновик и приглашение */
+    out.siteCreated = await evalJS(`(async () => {
+      document.querySelector('[data-tab="sites"]').click();
+      await new Promise((r) => setTimeout(r, 300));
+      document.getElementById('new-slug').value = 'go-serves';
+      document.getElementById('new-name').value = 'GO-сервис';
+      document.getElementById('new-phone').value = '+7 901 111-22-33';
+      document.getElementById('site-form').requestSubmit();
+      await new Promise((r) => setTimeout(r, 1200));
+      return {
+        rows: document.querySelectorAll('#sites-list .site-row').length,
+        status: document.getElementById('create-status').textContent.trim(),
+        current: document.getElementById('site-select').value,
+        barDraft: document.getElementById('site-status').textContent.trim()
+      };
+    })()`);
+
+    out.inviteLink = await evalJS(`(async () => {
+      document.querySelector('[data-tab="sites"]').click();
+      await new Promise((r) => setTimeout(r, 400));
+      document.getElementById('invite-btn').click();
+      await new Promise((r) => setTimeout(r, 900));
+      const out = document.getElementById('invite-out');
+      return { visible: !out.hidden, text: (out.textContent || '').slice(0, 120) };
+    })()`);
+
+    /* Второй сайт открывается по своему адресу и живёт своей жизнью */
+    await goto("/go-serves/");
+    await waitFor(async () => (await evalJS('document.documentElement.getAttribute("data-config")')) !== null, 10000, 150);
+    await sleep(500);
+    out.secondSite = await evalJS(`({
+      mode: document.documentElement.getAttribute('data-config'),
+      title: document.title,
+      brand: document.querySelector('.brand-name') ? document.querySelector('.brand-name').textContent.trim() : null,
+      brands: document.querySelectorAll('.brand-name').length,
+      hero: (document.querySelector('.hero-title') || {}).textContent,
+      stored: JSON.parse(localStorage.getItem('garant:session') || 'null') ? 'session' : 'anon'
+    })`);
 
     /* Изменения видны на публичной странице */
     await goto("/");
@@ -221,6 +271,61 @@ async function main() {
     })()`);
 
     /* Повторный вход после выхода */
+    /* Черновик закрыт от посторонних: форма записи скрыта */
+    await goto("/go-serves/");
+    await waitFor(async () => (await evalJS('document.documentElement.getAttribute("data-config")')) === "ready", 10000, 150);
+    await sleep(400);
+    out.draftHidden = await evalJS(`({
+      title: document.title,
+      formHidden: document.getElementById('booking-form').hidden,
+      notice: (document.getElementById('site-unavailable').textContent || '').trim().slice(0, 80)
+    })`);
+
+    /* Приглашение: владелец регистрируется по ссылке и попадает в свою панель */
+    const inviteToken = (out.inviteLink.text.match(/t=([A-Za-z0-9_-]+)/) || [])[1];
+    await goto("/claim.html?t=" + inviteToken);
+    await waitFor(async () => (await evalJS('!document.getElementById("claim-form").hidden')) === true, 10000, 150);
+    out.claimSignup = await evalJS(`(async () => {
+      const set = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+      set('claim-email', 'owner2@example.com');
+      set('claim-pass', 'owner2-pass-12345');
+      set('claim-pass2', 'owner2-pass-12345');
+      document.getElementById('claim-form').requestSubmit();
+      const t0 = Date.now();
+      while (Date.now() - t0 < 8000) {
+        if (!document.getElementById('claim-done').hidden) break;
+        if (!document.getElementById('claim-signed').hidden) {
+          document.getElementById('claim-accept').click();
+        }
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      return {
+        done: !document.getElementById('claim-done').hidden,
+        text: (document.getElementById('claim-done-text').textContent || '').trim(),
+        siteLink: document.getElementById('claim-open-site').getAttribute('href'),
+        error: (document.getElementById('claim-error').textContent || '').trim()
+      };
+    })()`);
+
+    /* Новая учётка — владелец одного сайта, без прав мастера */
+    await goto("/admin.html");
+    await sleep(1600);
+    out.ownerPanel = await evalJS(`({
+      authHidden: document.getElementById('auth-screen').hidden,
+      loginVisible: !document.getElementById('login-form').hidden,
+      authError: (document.getElementById('login-error') || {}).textContent,
+      adminVisible: !document.getElementById('admin-app').hidden,
+      session: localStorage.getItem('garant:session') ? 'yes' : 'no',
+      sites: Array.from(document.getElementById('site-select').options).map((o) => o.value),
+      sitesTabHidden: document.getElementById('tab-btn-sites').hidden,
+      inviteDisabled: document.getElementById('invite-btn').disabled,
+      publishVisible: !document.getElementById('publish-btn').hidden
+    })`);
+
+    await goto("/admin.html");
+    await waitFor(async () => (await evalJS('document.readyState')) === "complete", 10000, 150);
+    await sleep(400);
+
     out.loginAgain = await evalJS(`(async () => {
       document.getElementById('login-email').value = '${EMAIL}';
       document.getElementById('login-pass').value = '${PASSWORD}';

@@ -46,6 +46,7 @@
           <button class="tab" role="tab" aria-selected="false" aria-controls="tab-services" data-tab="services" type="button">Услуги</button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="tab-data" data-tab="data" type="button">Данные</button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="tab-design" data-tab="design" type="button">Оформление</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="tab-sites" data-tab="sites" type="button" id="tab-btn-sites" hidden>Сайты</button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="tab-access" data-tab="access" type="button">Доступ</button>
         </nav>
         <div class="admin-actions">
@@ -54,6 +55,14 @@
         </div>
       </div>
     </header>
+
+    <div class="sitebar" id="site-bar" hidden>
+      <label class="sitebar-label" for="site-select">Сайт</label>
+      <select class="input sitebar-select" id="site-select"></select>
+      <a class="sitebar-link" id="site-link" href="/" target="_blank" rel="noopener">Открыть сайт</a>
+      <span class="sitebar-status" id="site-status"></span>
+      <button class="btn btn-ghost btn-sm" id="publish-btn" type="button" hidden>Опубликовать</button>
+    </div>
 
     <div class="notice" role="status">
       Изменения сохраняются на сервере и сразу видны на всех устройствах.
@@ -154,6 +163,78 @@
       </section>
 
       <!-- Доступ -->
+      <!-- Сайты: мастер-панель -->
+      <section class="tab-panel" id="tab-sites" role="tabpanel" aria-labelledby="tab-sites" hidden>
+        <div class="panel-head">
+          <h2>Сайты</h2>
+          <button class="btn btn-ghost btn-sm" id="refresh-sites" type="button">Обновить</button>
+        </div>
+        <p class="tab-note">Каждый сайт — отдельный автосервис: свой адрес, услуги, фото и заявки. Созданный сайт открывается по адресу <code>/адрес/</code>.</p>
+        <ul class="sites-list" id="sites-list"></ul>
+        <div class="empty-state" id="sites-empty" hidden>Сайтов пока нет.</div>
+
+        <h3 class="subhead">Новый сайт</h3>
+        <form id="site-form" novalidate>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="new-slug">Адрес сайта <span class="req">*</span></label>
+              <input class="input" id="new-slug" placeholder="go-serves" spellcheck="false" autocapitalize="none">
+              <p class="field-hint">Латиница, цифры и дефис. Сайт откроется по /go-serves/</p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="new-name">Название <span class="req">*</span></label>
+              <input class="input" id="new-name" placeholder="GO-сервис">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="new-phone">Телефон</label>
+              <input class="input" id="new-phone" placeholder="+7 (999) 000-00-00" inputmode="tel">
+            </div>
+            <div class="field">
+              <label class="field-label" for="new-address">Адрес</label>
+              <input class="input" id="new-address" placeholder="Москва, улица, дом">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="new-hours">Часы работы</label>
+              <input class="input" id="new-hours" placeholder="Ежедневно 9:00–20:00">
+            </div>
+            <div class="field">
+              <label class="field-label" for="new-copy">Услуги и тексты</label>
+              <select class="input" id="new-copy"></select>
+            </div>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="new-published">
+            <span>Опубликовать сразу (иначе сайт будет черновиком)</span>
+          </label>
+          <p class="form-error" id="site-error" role="alert" hidden></p>
+          <div class="save-row">
+            <button class="btn btn-primary" id="create-site" type="submit">Создать сайт</button>
+            <span class="save-status" id="create-status" role="status"></span>
+          </div>
+        </form>
+
+        <h3 class="subhead">Доступ к сайту</h3>
+        <p class="tab-note" id="access-note">Выберите сайт в списке выше, чтобы выдать доступ владельцу.</p>
+        <div class="access-box">
+          <button class="btn btn-ghost btn-sm" id="invite-btn" type="button" disabled>Создать ссылку-приглашение</button>
+          <p class="invite-out" id="invite-out" hidden></p>
+        </div>
+        <form id="bind-form" class="access-box" novalidate>
+          <div class="field">
+            <label class="field-label" for="bind-email">Привязать существующую учётку по email</label>
+            <input class="input" id="bind-email" type="email" placeholder="owner@example.ru" spellcheck="false">
+            <p class="field-hint">Пользователя сначала создайте в Supabase → Authentication → Users.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="bind-btn" type="submit" disabled>Выдать доступ</button>
+        </form>
+        <p class="form-error" id="access-error" role="alert" hidden></p>
+        <ul class="members-list" id="members-list"></ul>
+      </section>
+
       <section class="tab-panel" id="tab-access" role="tabpanel" aria-labelledby="tab-access" hidden>
         <div class="panel-head">
           <h2>Доступ</h2>

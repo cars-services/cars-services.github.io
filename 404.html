@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <!-- Сгенерировано из index.html: npm run build:404. Не редактировать вручную. -->
+  <base href="/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co">
+  <title>Сайт автосервиса</title>
+  <meta name="description" content="Запись на ремонт: выберите день, оставьте телефон, мы перезвоним.">
+  <meta name="theme-color" content="#0a0b0d">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Гарант авто">
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <!-- Иконочный спрайт -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 1.9"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 9.5h18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-3 8-7 10-4-2-7-5.6-7-10V6l7-3z"/><path d="M9.2 11.8l2 2 3.6-3.8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5.4 5.4l2 2-2.1 2.1-2-2a4 4 0 0 0-5.4-5.4l-7.7 7.7a2 2 0 0 1-2.8-2.8l7.7-7.7a4 4 0 0 0 4.9 0z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 4-2.4M2 9a15 15 0 0 1 4-2.6M22 9a15 15 0 0 0-7.5-3.9M14.5 20h.01"/></symbol>
+  </svg>
+
+  <div class="app">
+    <header class="app-bar">
+      <div class="app-bar-inner">
+        <a class="brand" href="#zapis" data-nav="zapis" aria-label="Гарант авто, на главную">
+          <span class="brand-mark" aria-hidden="true"><svg><use href="#i-shield"/></svg></span>
+          <span class="brand-name">Гарант <span>авто</span></span>
+        </a>
+
+        <nav class="app-nav" aria-label="Разделы">
+          <button class="nav-tab is-active" type="button" data-nav="zapis" aria-current="page">Запись</button>
+          <button class="nav-tab" type="button" data-nav="uslugi">Услуги</button>
+          <button class="nav-tab" type="button" data-nav="kontakty">Контакты</button>
+          <button class="nav-tab" type="button" data-nav="zapisi">Мои записи</button>
+        </nav>
+
+        <div class="app-bar-actions">
+          <button class="btn btn-ghost btn-sm install-btn" id="install-btn" type="button"
+                  aria-label="Установить приложение" title="Установить приложение" hidden>
+            <svg aria-hidden="true"><use href="#i-install"/></svg>
+          </button>
+          <span class="status" id="open-status" title="Часы работы">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="open-status-text">Ежедневно 9:00–20:00</span>
+          </span>
+          <span class="status status-offline" id="offline-chip" hidden>
+            <svg aria-hidden="true"><use href="#i-offline"/></svg><span>Офлайн</span>
+          </span>
+          <a class="btn btn-primary btn-sm call-btn" id="header-phone" href="tel:+74958570121" aria-label="Позвонить">
+            <svg aria-hidden="true"><use href="#i-phone"/></svg><span class="call-btn-label">Позвонить</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="app-main">
+      <!-- ЭКРАН: Запись -->
+      <section class="screen" id="screen-zapis" aria-label="Запись" tabindex="-1">
+        <div class="zapis-layout">
+          <article class="hero-card">
+            <div class="hero-media">
+              <img id="hero-photo" src="/assets/photos/hero-workshop.jpg" alt="Мастерская Гарант авто" width="1200" height="800" fetchpriority="high" decoding="async">
+            </div>
+            <div class="hero-body">
+              <p class="eyebrow">Автосервис · Москва</p>
+              <h1 id="hero-title">Запишитесь на <span class="t-accent">ремонт</span></h1>
+              <p class="hero-tagline" id="hero-tagline">Ремонт и обслуживание автомобилей</p>
+              <div class="facts">
+                <span class="fact">
+                  <svg aria-hidden="true"><use href="#i-pin"/></svg>
+                  <span id="hero-address">Москва, улица Адмирала Корнилова, вл1а ст5</span>
+                </span>
+                <span class="fact">
+                  <svg aria-hidden="true"><use href="#i-clock"/></svg>
+                  <span id="hero-hours">Ежедневно 9:00–20:00</span>
+                </span>
+              </div>
+            </div>
+          </article>
+
+          <article class="booking-card">
+            <div class="site-unavailable" id="site-unavailable" hidden>
+              <h2>Сайт готовится к запуску</h2>
+              <p>Мы уже собираем услуги и расписание. Загляните чуть позже или позвоните нам.</p>
+            </div>
+            <form id="booking-form" novalidate aria-labelledby="booking-title">
+              <div class="booking-head">
+                <h2 id="booking-title">Запись на ремонт</h2>
+                <p>Выберите день. Перезвоним и подтвердим время.</p>
+              </div>
+              <div class="field">
+                <span class="field-label" id="day-label">День <span class="req">*</span></span>
+                <div class="days" id="days" role="group" aria-labelledby="day-label"></div>
+                <p class="field-error" id="day-error" role="alert" hidden>Выберите день.</p>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="phone">Телефон <span class="req">*</span></label>
+                <input class="input" id="phone" type="tel" inputmode="tel" autocomplete="tel"
+                       placeholder="+7 (___) ___-__-__" aria-describedby="phone-error">
+                <p class="field-error" id="phone-error" role="alert" hidden>Введите номер полностью.</p>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="reason">Причина записи <span class="req">*</span></label>
+                <select class="input" id="reason" aria-describedby="reason-error">
+                  <option value="" selected disabled>Выберите услугу</option>
+                  <option>Компьютерная диагностика</option>
+                  <option>Техническое обслуживание</option>
+                  <option>Ремонт ходовой и подвески</option>
+                  <option>Развал-схождение</option>
+                  <option>Ремонт АКПП и МКПП</option>
+                  <option>Кузовной ремонт</option>
+                  <option>Другое</option>
+                </select>
+                <p class="field-error" id="reason-error" role="alert" hidden>Выберите причину.</p>
+              </div>
+
+              <button class="btn btn-primary btn-lg btn-cut" type="submit">Записаться</button>
+              <p class="form-note">Услуги оплачиваете на месте.</p>
+            </form>
+
+            <div class="confirm" id="confirm" hidden>
+              <div class="confirm-icon" aria-hidden="true"><svg><use href="#i-check"/></svg></div>
+              <h2 id="confirm-title" tabindex="-1">Заявка сохранена</h2>
+              <p id="confirm-text"></p>
+              <div class="confirm-actions">
+                <button class="btn btn-primary" id="confirm-again" type="button">Ещё одна запись</button>
+                <button class="btn btn-ghost" type="button" data-nav="zapisi">Мои записи</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+      </section>
+
+      <!-- ЭКРАН: Услуги -->
+      <section class="screen" id="screen-uslugi" aria-label="Услуги и цены" tabindex="-1" hidden>
+        <header class="screen-head">
+          <p class="eyebrow">Что делаем</p>
+          <h1>Услуги и цены</h1>
+          <p class="lead">Считаем стоимость после осмотра. Ниже — ориентир, чтобы вы понимали порядок цен.</p>
+        </header>
+
+        <ul class="services" id="services-grid"></ul>
+
+        <p class="note">Цены ориентировочные. Точную смету согласуем до начала работ.</p>
+      </section>
+
+      <!-- ЭКРАН: Контакты -->
+      <section class="screen" id="screen-kontakty" aria-label="Контакты" tabindex="-1" hidden>
+        <header class="screen-head">
+          <p class="eyebrow">Контакты</p>
+          <h1>Как нас найти</h1>
+        </header>
+
+        <div class="contact-list">
+          <a class="contact-row" id="contact-call-btn" href="tel:+74958570121">
+            <span class="contact-ico" aria-hidden="true"><svg><use href="#i-phone"/></svg></span>
+            <span class="contact-main">
+              <span class="contact-label">Телефон</span>
+              <span class="contact-value" id="contact-phone">+7 (495) 857-01-21</span>
+            </span>
+            <svg class="contact-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+
+          <a class="contact-row" id="contact-gis" href="https://2gis.com/firm/70000001048812984" target="_blank" rel="noopener noreferrer">
+            <span class="contact-ico" aria-hidden="true"><svg><use href="#i-pin"/></svg></span>
+            <span class="contact-main">
+              <span class="contact-label">Адрес</span>
+              <span class="contact-value" id="contact-address">Москва, улица Адмирала Корнилова, вл1а ст5</span>
+            </span>
+            <svg class="contact-arrow" aria-hidden="true"><use href="#i-ext"/></svg>
+          </a>
+
+          <div class="contact-row">
+            <span class="contact-ico" aria-hidden="true"><svg><use href="#i-clock"/></svg></span>
+            <span class="contact-main">
+              <span class="contact-label">Часы работы</span>
+              <span class="contact-value" id="contact-hours">Ежедневно 9:00–20:00</span>
+            </span>
+          </div>
+
+          <a class="contact-row" id="contact-telegram" href="https://t.me/+79686073131" target="_blank" rel="noopener noreferrer">
+            <span class="contact-ico" aria-hidden="true"><svg><use href="#i-send"/></svg></span>
+            <span class="contact-main">
+              <span class="contact-label">Telegram</span>
+              <span class="contact-value">Написать в Telegram</span>
+            </span>
+            <svg class="contact-arrow" aria-hidden="true"><use href="#i-ext"/></svg>
+          </a>
+        </div>
+      </section>
+
+      <!-- ЭКРАН: Мои записи -->
+      <section class="screen" id="screen-zapisi" aria-label="Мои записи" tabindex="-1" hidden>
+        <header class="screen-head">
+          <p class="eyebrow">Ваши заявки</p>
+          <h1>Мои записи</h1>
+        </header>
+
+        <div class="my-bookings" id="my-bookings" hidden>
+          <p class="bookings-count" id="bookings-count"></p>
+          <ul class="booking-list" id="booking-list"></ul>
+        </div>
+
+        <div class="empty-state" id="bookings-empty">
+          <span class="empty-ico" aria-hidden="true"><svg><use href="#i-calendar"/></svg></span>
+          <h2>Записей пока нет</h2>
+          <p>Выберите день в разделе записи — заявка появится здесь.</p>
+          <button class="btn btn-primary" type="button" data-nav="zapis">Записаться</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-name">Гарант <span>авто</span></span>
+          <p>Ремонт и обслуживание автомобилей в Москве.</p>
+        </div>
+        <div class="footer-col">
+          <h2>Разделы</h2>
+          <button class="footer-link" type="button" data-nav="zapis">Запись</button>
+          <button class="footer-link" type="button" data-nav="uslugi">Услуги</button>
+          <button class="footer-link" type="button" data-nav="kontakty">Контакты</button>
+        </div>
+        <div class="footer-col footer-col-contact">
+          <h2>Связаться</h2>
+          <a id="footer-phone" href="tel:+74958570121">+7 (495) 857-01-21</a>
+          <span id="footer-address">Москва, улица Адмирала Корнилова, вл1а ст5</span>
+          <span id="footer-hours">Ежедневно 9:00–20:00</span>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© <span id="footer-copyright-name">Гарант авто</span></p>
+        <a class="owner-link" href="admin.html">Для владельца</a>
+        <p class="footer-credits">Фото: Shixart1985 (CC BY 2.0), Mike Peel (CC BY-SA 4.0), Wikimedia Commons</p>
+      </div>
+    </footer>
+
+    <nav class="tab-bar" aria-label="Навигация по приложению">
+      <a class="tab-item is-active" href="#zapis" data-nav="zapis">
+        <svg aria-hidden="true"><use href="#i-calendar"/></svg><span>Запись</span>
+      </a>
+      <a class="tab-item" href="#uslugi" data-nav="uslugi">
+        <svg aria-hidden="true"><use href="#i-wrench"/></svg><span>Услуги</span>
+      </a>
+      <a class="tab-item" href="#kontakty" data-nav="kontakty">
+        <svg aria-hidden="true"><use href="#i-pin"/></svg><span>Контакты</span>
+      </a>
+      <a class="tab-item" href="#zapisi" data-nav="zapisi">
+        <svg aria-hidden="true"><use href="#i-list"/></svg><span>Записи</span>
+        <span class="tab-badge" id="tab-badge" hidden>0</span>
+      </a>
+    </nav>
+  </div>
+
+  <script src="/backend-config.js" defer></script>
+  <script src="/backend.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

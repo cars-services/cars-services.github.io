@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co">
+  <title>Доступ к сайту · Гарант авто</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0a0c">
+  <meta name="color-scheme" content="dark">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <div class="auth">
+    <div class="auth-card">
+      <p class="eyebrow">Доступ к сайту</p>
+      <h1>Ваш автосервис</h1>
+
+      <!-- Ссылка неполная или уже использована -->
+      <div id="claim-bad" hidden>
+        <p class="auth-hint">Ссылка-приглашение недействительна или уже использована. Попросите владельца платформы создать новую.</p>
+        <a class="btn btn-ghost btn-block" href="/admin.html">Перейти в панель</a>
+      </div>
+
+      <!-- Регистрация новой учётки -->
+      <form id="claim-form" hidden novalidate>
+        <p class="auth-hint">Придумайте пароль для входа в панель. Email станет логином владельца сайта.</p>
+        <div class="field">
+          <label class="field-label" for="claim-email">Email</label>
+          <input class="input" type="email" id="claim-email" autocomplete="username" spellcheck="false">
+        </div>
+        <div class="field">
+          <label class="field-label" for="claim-pass">Пароль</label>
+          <input class="input" type="password" id="claim-pass" autocomplete="new-password">
+          <p class="field-hint">Не короче 6 символов.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="claim-pass2">Пароль ещё раз</label>
+          <input class="input" type="password" id="claim-pass2" autocomplete="new-password">
+        </div>
+        <p class="form-error" id="claim-error" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Получить доступ</button>
+      </form>
+
+      <!-- Вход уже существующей учёткой -->
+      <div id="claim-signed" hidden>
+        <p class="auth-hint" id="claim-who"></p>
+        <p class="form-error" id="claim-error2" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" id="claim-accept" type="button">Принять приглашение</button>
+        <a class="btn btn-ghost btn-block" href="/admin.html">Сначала войти другой учёткой</a>
+      </div>
+
+      <!-- Готово -->
+      <div id="claim-done" hidden>
+        <p class="auth-hint" id="claim-done-text"></p>
+        <a class="btn btn-primary btn-block" id="claim-open-admin" href="/admin.html">Открыть панель</a>
+        <a class="btn btn-ghost btn-block" id="claim-open-site" href="/" target="_blank" rel="noopener">Посмотреть сайт</a>
+      </div>
+
+      <!-- Ждём подтверждения email -->
+      <div id="claim-confirm" hidden>
+        <p class="auth-hint">Мы отправили письмо на <b id="claim-confirm-mail"></b>. Перейдите по ссылке из письма — и доступ откроется автоматически.</p>
+        <a class="btn btn-ghost btn-block" href="/admin.html">В панель</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/backend-config.js" defer></script>
+  <script src="/backend.js" defer></script>
+  <script src="/claim.js" defer></script>
+</body>
+</html>

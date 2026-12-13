@@ -39,7 +39,7 @@
   function setHref(id, href) { var el = $(id); if (el) el.setAttribute("href", href); }
 
   /* ---------- Состояние с сервера ---------- */
-  var state = { taken: [], today: null, days: 14 };
+  var state = { taken: [], today: null, days: 14, published: true };
   var myBookings = [];
   var bookingBusy = false;
   var booted = false;
@@ -76,8 +76,11 @@
         state.today = typeof res.data.today === "string" ? res.data.today : null;
         state.days = Number(res.data.days) || 14;
         state.taken = Array.isArray(res.data.taken) ? res.data.taken : [];
+        state.published = res.data.published !== false;
         applySettings(res.data.settings || {});
         buildDays();
+      } else if (res.data && res.data.code === "site_not_found") {
+        showUnavailable();
       }
       document.documentElement.setAttribute("data-config", "ready");
       return res.ok;
@@ -87,13 +90,24 @@
     });
   }
 
+  /* Сайт не найден или ещё в черновике: вместо формы — понятная заглушка. */
+  function showUnavailable() {
+    var box = $("site-unavailable");
+    if (box) box.hidden = false;
+    var form = $("booking-form");
+    if (form) form.hidden = true;
+    var days = $("days");
+    if (days) days.hidden = true;
+    document.title = "Сайт готовится к запуску";
+  }
+
   /* Ответы на запросы списка приходят в произвольном порядке: применяем
      только самый свежий, иначе отменённая заявка «воскресает» в списке. */
   var bookingsSeq = 0;
 
   function loadMyBookings() {
     var seq = ++bookingsSeq;
-    return Backend.myBookings(clientId()).then(function (res) {
+    return Backend.myBookings(Backend.slug(), clientId()).then(function (res) {
       if (seq !== bookingsSeq) return;
       if (res.ok && res.data && Array.isArray(res.data.bookings)) {
         myBookings = res.data.bookings;
@@ -362,6 +376,7 @@
     var hero = isSafeImageSrc(s.hero) ? s.hero.trim() : DEFAULTS.hero;
 
     brand = name;
+    document.title = "Запись · " + name;
     applyAccent(accent);
     applyBrandName(name);
 
@@ -730,6 +745,7 @@
         : "";
 
       Backend.createBooking({
+        slug: Backend.slug(),
         iso: selectedDate.iso,
         phone: formatPhone(phoneInput.value),
         reason: selectedReason,
@@ -850,7 +866,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
     });
   }
 })();

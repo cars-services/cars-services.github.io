@@ -1,78 +1,167 @@
--- Гарант авто: схема для Supabase (Postgres).
--- Выполните этот файл целиком в Supabase → SQL Editor → New query → Run.
--- Он создаёт таблицы, правила доступа (RLS) и функции, через которые сайт
--- работает без собственного сервера: заявки, занятые дни, панель владельца.
+-- «Гарант авто» и другие сайты автосервисов: схема для Supabase (Postgres).
+-- Один код и одна база обслуживают много сайтов: сайт определяется slug
+-- (garant-avto, go-serves, ...), данные и заявки разделены по тенантам.
+--
+-- Выполните файл целиком в Supabase → SQL Editor → Run. Файл идемпотентен:
+-- повторный запуск не ломает данные и переносит старую установку на новую схему.
 
 create extension if not exists pgcrypto with schema extensions;
 
--- ---------- Настройки сайта ----------
--- Одна строка: услуги, телефон, адрес, акцент, фото. Читают все, меняет владелец.
-create table if not exists public.settings (
-  id smallint primary key default 1 check (id = 1),
+-- ---------- Сайты ----------
+-- Одна строка = один сайт. data хранит то, что раньше лежало в settings.data.
+create table if not exists public.tenants (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,38}$'),
+  published boolean not null default false,
   data jsonb not null default '{}'::jsonb,
+  invite_token text unique,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
-insert into public.settings (id, data) values (1, '{}'::jsonb)
-on conflict (id) do nothing;
+-- Перенос старой установки: единственная строка settings становится сайтом
+-- garant-avto. Если сайт уже есть, данные не трогаем.
+do $$
+declare src jsonb := '{}'::jsonb;
+begin
+  if to_regclass('public.settings') is not null then
+    select coalesce(data, '{}'::jsonb) into src from public.settings where id = 1;
+  end if;
+  insert into public.tenants (slug, published, data)
+  values ('garant-avto', true, coalesce(src, '{}'::jsonb))
+  on conflict (slug) do nothing;
+end $$;
+
+-- ---------- Люди ----------
+-- is_master: владелец всей платформы (видит и создаёт все сайты).
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  is_master boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_master()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce((select p.is_master from public.profiles p where p.user_id = auth.uid()), false)
+$$;
+
+-- Кого привязали к сайту, тот его и редактирует.
+create table if not exists public.tenant_members (
+  tenant_id uuid not null references public.tenants (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (tenant_id, user_id)
+);
+
+create or replace function public.is_member(p_tenant uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from public.tenant_members m
+    where m.tenant_id = p_tenant and m.user_id = auth.uid()
+  )
+$$;
 
 -- ---------- Заявки ----------
 create table if not exists public.bookings (
   id uuid primary key default gen_random_uuid(),
-  iso date not null unique,
+  iso date not null,
   phone text not null check (char_length(phone) between 5 and 32),
   reason text not null check (char_length(reason) between 3 and 120),
   client_hash text not null,
   created_at timestamptz not null default now()
 );
 
+-- Миграция: заявки привязываем к сайту, уникальность дня становится
+-- «один день на сайт», а не на всю базу.
+alter table public.bookings add column if not exists tenant_id uuid;
+
+update public.bookings b
+set tenant_id = (select t.id from public.tenants t where t.slug = 'garant-avto')
+where b.tenant_id is null;
+
+alter table public.bookings alter column tenant_id set not null;
+alter table public.bookings drop constraint if exists bookings_tenant_id_fkey;
+alter table public.bookings
+  add constraint bookings_tenant_id_fkey
+  foreign key (tenant_id) references public.tenants (id) on delete cascade;
+alter table public.bookings drop constraint if exists bookings_iso_key;
+alter table public.bookings drop constraint if exists bookings_tenant_iso_key;
+alter table public.bookings add constraint bookings_tenant_iso_key unique (tenant_id, iso);
+
 create index if not exists bookings_client_hash_idx on public.bookings (client_hash);
+create index if not exists bookings_tenant_idx on public.bookings (tenant_id);
 
 -- ---------- Доступ ----------
-alter table public.settings enable row level security;
+-- Прямых прав на таблицы не выдаём: читать и писать можно только через
+-- функции ниже. Тогда правила проверяются в одном месте и обойти их нельзя.
+alter table public.tenants enable row level security;
+alter table public.tenant_members enable row level security;
 alter table public.bookings enable row level security;
+alter table public.profiles enable row level security;
 
 drop policy if exists settings_read on public.settings;
-create policy settings_read on public.settings
-  for select using (true);
-
 drop policy if exists settings_write on public.settings;
-create policy settings_write on public.settings
-  for update to authenticated using (true) with check (true);
-
 drop policy if exists bookings_admin_read on public.bookings;
-create policy bookings_admin_read on public.bookings
-  for select to authenticated using (true);
-
 drop policy if exists bookings_admin_delete on public.bookings;
-create policy bookings_admin_delete on public.bookings
-  for delete to authenticated using (true);
+drop policy if exists tenants_read on public.tenants;
+create policy tenants_read on public.tenants
+  for select using (published or public.is_master() or public.is_member(id));
 
--- Прямая запись в bookings запрещена: только через функции ниже.
+revoke all on public.settings from anon, authenticated;
+revoke all on public.tenants from anon, authenticated;
+revoke all on public.tenant_members from anon, authenticated;
+revoke all on public.bookings from anon, authenticated;
+revoke all on public.profiles from anon, authenticated;
+drop table if exists public.settings;
 
--- Права на таблицы: RLS фильтрует строки, но роль ещё должна иметь доступ
--- к самой таблице. В новых проектах Supabase эти grant'ы не выдаются
--- автоматически, поэтому выписываем их явно.
 grant usage on schema public to anon, authenticated;
-grant select on public.settings to anon, authenticated;
-grant update on public.settings to authenticated;
-grant select, delete on public.bookings to authenticated;
--- insert в bookings не выдаём: заявки создаёт только create_booking.
 
--- ---------- Функции ----------
--- Кто угодно: список занятых дней (без телефонов и причин).
-create or replace function public.public_taken_days()
-returns table (iso date)
-language sql
-security definer
-set search_path = public
+-- ---------- Функции сайта ----------
+-- Кто угодно: данные сайта и занятые дни одним запросом.
+-- Черновик возвращает null всем, кроме участников и мастера.
+create or replace function public.site_config(p_slug text)
+returns jsonb
+language plpgsql
 stable
+security definer
+set search_path = public, pg_temp
 as $$
-  select b.iso from public.bookings b where b.iso >= current_date
-$$;
+declare
+  t public.tenants;
+begin
+  select * into t from public.tenants where slug = lower(coalesce(p_slug, ''));
+  if not found then
+    return null;
+  end if;
+  if not (t.published or public.is_master() or public.is_member(t.id)) then
+    return null;
+  end if;
+  return jsonb_build_object(
+    'slug', t.slug,
+    'published', t.published,
+    'data', t.data,
+    'taken', coalesce((
+      select jsonb_agg(b.iso order by b.iso)
+      from public.bookings b
+      where b.tenant_id = t.id and b.iso >= current_date
+    ), '[]'::jsonb)
+  );
+end $$;
 
--- Кто угодно: создать заявку. День уникален, дата — в пределах двух недель.
+-- Кто угодно: создать заявку. День уникален в пределах сайта,
+-- дата — в пределах двух недель.
 create or replace function public.create_booking(
+  p_slug text,
   p_iso date,
   p_phone text,
   p_reason text,
@@ -84,11 +173,21 @@ security definer
 set search_path = public, extensions
 as $$
 declare
+  t public.tenants;
   b public.bookings;
 begin
   if p_client_id is null or char_length(p_client_id) < 20 then
     raise exception 'client_required';
   end if;
+
+  select * into t from public.tenants where slug = lower(coalesce(p_slug, ''));
+  if not found then
+    raise exception 'site_not_found';
+  end if;
+  if not (t.published or public.is_master() or public.is_member(t.id)) then
+    raise exception 'site_not_found';
+  end if;
+
   if p_iso is null or p_iso < current_date or p_iso > current_date + 14 then
     raise exception 'date_out_of_range';
   end if;
@@ -99,32 +198,41 @@ begin
     raise exception 'bad_reason';
   end if;
 
-  insert into public.bookings (iso, phone, reason, client_hash)
-  values (p_iso, trim(p_phone), trim(p_reason), encode(digest(p_client_id, 'sha256'), 'hex'))
-  returning * into b;
+  begin
+    insert into public.bookings (tenant_id, iso, phone, reason, client_hash)
+    values (t.id, p_iso, trim(p_phone), trim(p_reason),
+            encode(digest(trim(p_client_id), 'sha256'), 'hex'))
+    returning * into b;
+  exception when unique_violation then
+    raise exception 'day_taken';
+  end;
 
   return jsonb_build_object(
-    'id', b.id, 'iso', b.iso, 'phone', b.phone, 'reason', b.reason,
+    'id', b.id,
+    'iso', b.iso,
+    'phone', b.phone,
+    'reason', b.reason,
     'createdAt', b.created_at
   );
-exception
-  when unique_violation then raise exception 'day_taken';
 end $$;
 
--- Ключ устройства: свои заявки. Хеш не даёт узнать чужие по номеру телефона.
-create or replace function public.my_bookings(p_client_id text)
-returns setof public.bookings
+-- Кто угодно: свои заявки по ключу устройства — только для своего сайта.
+create or replace function public.my_bookings(p_slug text, p_client_id text)
+returns table (id uuid, iso date, phone text, reason text, created_at timestamptz)
 language sql
+stable
 security definer
 set search_path = public, extensions
-stable
 as $$
-  select b.* from public.bookings b
-  where b.client_hash = encode(digest(coalesce(p_client_id, ''), 'sha256'), 'hex')
+  select b.id, b.iso, b.phone, b.reason, b.created_at
+  from public.bookings b
+  join public.tenants t on t.id = b.tenant_id
+  where t.slug = lower(coalesce(p_slug, ''))
+    and b.client_hash = encode(digest(coalesce(p_client_id, ''), 'sha256'), 'hex')
   order by b.iso
 $$;
 
--- Ключ устройства: отменить только свою заявку.
+-- Кто угодно: отменить свою заявку (ключ устройства совпал).
 create or replace function public.cancel_booking(p_id uuid, p_client_id text)
 returns boolean
 language plpgsql
@@ -132,28 +240,423 @@ security definer
 set search_path = public, extensions
 as $$
 declare
-  removed int;
+  removed integer;
 begin
-  delete from public.bookings b
-  where b.id = p_id
-    and b.client_hash = encode(digest(coalesce(p_client_id, ''), 'sha256'), 'hex');
+  delete from public.bookings
+  where id = p_id
+    and client_hash = encode(digest(coalesce(p_client_id, ''), 'sha256'), 'hex');
   get diagnostics removed = row_count;
   return removed > 0;
 end $$;
 
--- ---------- Права вызова ----------
-revoke all on function public.public_taken_days() from public;
-revoke all on function public.create_booking(date, text, text, text) from public;
-revoke all on function public.my_bookings(text) from public;
+-- ---------- Функции панели ----------
+-- Свои сайты: мастеру — все, участнику — только его.
+create or replace function public.my_sites()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  result jsonb;
+begin
+  if auth.uid() is null then
+    raise exception 'auth_required';
+  end if;
+
+  if public.is_master() then
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'slug', t.slug,
+      'published', t.published,
+      'data', t.data,
+      'role', 'master',
+      'bookings', (select count(*) from public.bookings b where b.tenant_id = t.id)
+    ) order by t.created_at), '[]'::jsonb) into result
+    from public.tenants t;
+  else
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'slug', t.slug,
+      'published', t.published,
+      'data', t.data,
+      'role', 'owner',
+      'bookings', (select count(*) from public.bookings b where b.tenant_id = t.id)
+    ) order by t.created_at), '[]'::jsonb) into result
+    from public.tenants t
+    join public.tenant_members m on m.tenant_id = t.id
+    where m.user_id = auth.uid();
+  end if;
+
+  return result;
+end $$;
+
+create or replace function public.admin_create_site(p_slug text, p_data jsonb, p_published boolean default false)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  s text := lower(trim(coalesce(p_slug, '')));
+  t public.tenants;
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+  if s !~ '^[a-z0-9][a-z0-9-]{1,38}$' then
+    raise exception 'bad_slug';
+  end if;
+  if s in ('admin', 'www', 'api', 'claim', 'master', 'assets', 'icons') then
+    raise exception 'reserved_slug';
+  end if;
+  if exists (select 1 from public.tenants where slug = s) then
+    raise exception 'slug_taken';
+  end if;
+
+  insert into public.tenants (slug, published, data)
+  values (s, coalesce(p_published, false), coalesce(p_data, '{}'::jsonb))
+  returning * into t;
+
+  return jsonb_build_object('slug', t.slug, 'published', t.published, 'data', t.data);
+end $$;
+
+create or replace function public.admin_update_site(p_slug text, p_data jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  t public.tenants;
+begin
+  select * into t from public.tenants where slug = lower(coalesce(p_slug, ''));
+  if not found then
+    raise exception 'site_not_found';
+  end if;
+  if not (public.is_master() or public.is_member(t.id)) then
+    raise exception 'forbidden';
+  end if;
+
+  update public.tenants
+  set data = coalesce(p_data, '{}'::jsonb), updated_at = now()
+  where id = t.id
+  returning * into t;
+
+  return jsonb_build_object('slug', t.slug, 'published', t.published, 'data', t.data);
+end $$;
+
+create or replace function public.admin_set_published(p_slug text, p_published boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  t public.tenants;
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+  update public.tenants
+  set published = coalesce(p_published, false), updated_at = now()
+  where slug = lower(coalesce(p_slug, ''))
+  returning * into t;
+  if not found then
+    raise exception 'site_not_found';
+  end if;
+  return jsonb_build_object('slug', t.slug, 'published', t.published);
+end $$;
+
+create or replace function public.admin_delete_site(p_slug text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  removed integer;
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+  if lower(coalesce(p_slug, '')) = 'garant-avto' then
+    raise exception 'cannot_delete_primary';
+  end if;
+  delete from public.tenants where slug = lower(coalesce(p_slug, ''));
+  get diagnostics removed = row_count;
+  return removed > 0;
+end $$;
+
+-- Приглашение: одноразовая ссылка на регистрацию владельца.
+create or replace function public.admin_invite(p_slug text)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  token text := encode(gen_random_bytes(16), 'hex');
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+  update public.tenants
+  set invite_token = token, updated_at = now()
+  where slug = lower(coalesce(p_slug, ''));
+  if not found then
+    raise exception 'site_not_found';
+  end if;
+  return token;
+end $$;
+
+create or replace function public.claim_site(p_token text)
+returns text
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  t public.tenants;
+begin
+  if auth.uid() is null then
+    raise exception 'auth_required';
+  end if;
+  select * into t from public.tenants where invite_token = coalesce(p_token, '');
+  if not found then
+    raise exception 'invite_invalid';
+  end if;
+
+  insert into public.tenant_members (tenant_id, user_id)
+  values (t.id, auth.uid())
+  on conflict do nothing;
+
+  update public.tenants set invite_token = null where id = t.id;
+  return t.slug;
+end $$;
+
+-- Привязка существующего пользователя по email: мастер создаёт учётку
+-- в Supabase, панель связывает её с сайтом.
+create or replace function public.admin_bind_email(p_slug text, p_email text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  t public.tenants;
+  uid uuid;
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+  select * into t from public.tenants where slug = lower(coalesce(p_slug, ''));
+  if not found then
+    raise exception 'site_not_found';
+  end if;
+
+  select u.id into uid from auth.users u where lower(u.email) = lower(trim(coalesce(p_email, '')));
+  if uid is null then
+    raise exception 'user_not_found';
+  end if;
+
+  insert into public.tenant_members (tenant_id, user_id)
+  values (t.id, uid)
+  on conflict do nothing;
+
+  return jsonb_build_object('slug', t.slug, 'email', lower(trim(p_email)));
+end $$;
+
+create or replace function public.admin_members(p_slug text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  t public.tenants;
+  result jsonb;
+begin
+  select * into t from public.tenants where slug = lower(coalesce(p_slug, ''));
+  if not found then
+    raise exception 'site_not_found';
+  end if;
+  if not (public.is_master() or public.is_member(t.id)) then
+    raise exception 'forbidden';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'email', coalesce(u.email, ''),
+    'userId', m.user_id
+  ) order by u.email), '[]'::jsonb) into result
+  from public.tenant_members m
+  join auth.users u on u.id = m.user_id
+  where m.tenant_id = t.id;
+
+  return result;
+end $$;
+
+create or replace function public.admin_remove_member(p_slug text, p_email text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  t public.tenants;
+  removed integer;
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+  select * into t from public.tenants where slug = lower(coalesce(p_slug, ''));
+  if not found then
+    raise exception 'site_not_found';
+  end if;
+
+  delete from public.tenant_members m
+  using auth.users u
+  where m.user_id = u.id
+    and m.tenant_id = t.id
+    and lower(u.email) = lower(trim(coalesce(p_email, '')));
+  get diagnostics removed = row_count;
+  return removed > 0;
+end $$;
+
+create or replace function public.admin_bookings(p_slug text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  t public.tenants;
+  result jsonb;
+begin
+  select * into t from public.tenants where slug = lower(coalesce(p_slug, ''));
+  if not found then
+    raise exception 'site_not_found';
+  end if;
+  if not (public.is_master() or public.is_member(t.id)) then
+    raise exception 'forbidden';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', b.id,
+    'iso', b.iso,
+    'phone', b.phone,
+    'reason', b.reason,
+    'createdAt', b.created_at
+  ) order by b.iso), '[]'::jsonb) into result
+  from public.bookings b
+  where b.tenant_id = t.id;
+
+  return result;
+end $$;
+
+create or replace function public.admin_delete_booking(p_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  t_id uuid;
+  removed integer;
+begin
+  select tenant_id into t_id from public.bookings where id = p_id;
+  if t_id is null then
+    return false;
+  end if;
+  if not (public.is_master() or public.is_member(t_id)) then
+    raise exception 'forbidden';
+  end if;
+
+  delete from public.bookings where id = p_id;
+  get diagnostics removed = row_count;
+  return removed > 0;
+end $$;
+
+-- Первый мастер: вызывается один раз в SQL Editor после вашей регистрации.
+-- Если мастер уже есть, переназначить может только он сам.
+create or replace function public.grant_master(p_email text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  uid uuid;
+begin
+  if not public.is_master() then
+    -- Первый мастер: назначить можно только себя, пока мастеров нет вообще.
+    if exists (select 1 from public.profiles where is_master) then
+      raise exception 'forbidden';
+    end if;
+    select u.id into uid
+    from auth.users u
+    where lower(u.email) = lower(trim(coalesce(p_email, ''))) and u.id = auth.uid();
+    if uid is null then
+      raise exception 'email_mismatch';
+    end if;
+  else
+    select u.id into uid from auth.users u where lower(u.email) = lower(trim(coalesce(p_email, '')));
+    if uid is null then
+      raise exception 'user_not_found';
+    end if;
+  end if;
+
+  insert into public.profiles (user_id, is_master) values (uid, true)
+  on conflict (user_id) do update set is_master = true;
+
+  return jsonb_build_object('email', lower(trim(p_email)), 'master', true);
+end $$;
+
+-- Старые сигнатуры (однотенантная версия) больше не нужны.
+drop function if exists public.public_taken_days();
+drop function if exists public.create_booking(date, text, text, text);
+drop function if exists public.my_bookings(text);
+drop function if exists public.cancel_booking(uuid, text);
+
+revoke all on function public.site_config(text) from public;
+revoke all on function public.create_booking(text, date, text, text, text) from public;
+revoke all on function public.my_bookings(text, text) from public;
 revoke all on function public.cancel_booking(uuid, text) from public;
+revoke all on function public.my_sites() from public;
+revoke all on function public.admin_create_site(text, jsonb, boolean) from public;
+revoke all on function public.admin_update_site(text, jsonb) from public;
+revoke all on function public.admin_set_published(text, boolean) from public;
+revoke all on function public.admin_delete_site(text) from public;
+revoke all on function public.admin_invite(text) from public;
+revoke all on function public.claim_site(text) from public;
+revoke all on function public.admin_bind_email(text, text) from public;
+revoke all on function public.admin_members(text) from public;
+revoke all on function public.admin_remove_member(text, text) from public;
+revoke all on function public.admin_bookings(text) from public;
+revoke all on function public.admin_delete_booking(uuid) from public;
+revoke all on function public.grant_master(text) from public;
 
-grant execute on function public.public_taken_days() to anon, authenticated;
-grant execute on function public.create_booking(date, text, text, text) to anon, authenticated;
-grant execute on function public.my_bookings(text) to anon, authenticated;
+grant execute on function public.site_config(text) to anon, authenticated;
+grant execute on function public.create_booking(text, date, text, text, text) to anon, authenticated;
+grant execute on function public.my_bookings(text, text) to anon, authenticated;
 grant execute on function public.cancel_booking(uuid, text) to anon, authenticated;
+grant execute on function public.my_sites() to authenticated;
+grant execute on function public.admin_create_site(text, jsonb, boolean) to authenticated;
+grant execute on function public.admin_update_site(text, jsonb) to authenticated;
+grant execute on function public.admin_set_published(text, boolean) to authenticated;
+grant execute on function public.admin_delete_site(text) to authenticated;
+grant execute on function public.admin_invite(text) to authenticated;
+grant execute on function public.claim_site(text) to authenticated;
+grant execute on function public.admin_bind_email(text, text) to authenticated;
+grant execute on function public.admin_members(text) to authenticated;
+grant execute on function public.admin_remove_member(text, text) to authenticated;
+grant execute on function public.admin_bookings(text) to authenticated;
+grant execute on function public.admin_delete_booking(uuid) to authenticated;
+grant execute on function public.grant_master(text) to authenticated;
 
--- ---------- Фото услуг ----------
--- Публичный бакет: читают все, загружает только владелец после входа.
+-- ---------- Фото ----------
+-- Публичный bucket; путь объекта начинается со slug сайта: go-serves/hero.jpg.
 insert into storage.buckets (id, name, public)
 values ('photos', 'photos', true)
 on conflict (id) do nothing;
@@ -162,14 +665,44 @@ drop policy if exists photos_read on storage.objects;
 create policy photos_read on storage.objects
   for select using (bucket_id = 'photos');
 
-drop policy if exists photos_write on storage.objects;
-create policy photos_write on storage.objects
-  for insert to authenticated with check (bucket_id = 'photos');
+drop policy if exists photos_insert on storage.objects;
+create policy photos_insert on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'photos'
+    and (
+      public.is_master()
+      or exists (
+        select 1 from public.tenants t
+        where t.slug = split_part(name, '/', 1) and public.is_member(t.id)
+      )
+    )
+  );
 
 drop policy if exists photos_update on storage.objects;
 create policy photos_update on storage.objects
-  for update to authenticated using (bucket_id = 'photos') with check (bucket_id = 'photos');
+  for update to authenticated
+  using (
+    bucket_id = 'photos'
+    and (
+      public.is_master()
+      or exists (
+        select 1 from public.tenants t
+        where t.slug = split_part(name, '/', 1) and public.is_member(t.id)
+      )
+    )
+  );
 
 drop policy if exists photos_delete on storage.objects;
 create policy photos_delete on storage.objects
-  for delete to authenticated using (bucket_id = 'photos');
+  for delete to authenticated
+  using (
+    bucket_id = 'photos'
+    and (
+      public.is_master()
+      or exists (
+        select 1 from public.tenants t
+        where t.slug = split_part(name, '/', 1) and public.is_member(t.id)
+      )
+    )
+  );

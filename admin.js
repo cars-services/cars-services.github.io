@@ -103,6 +103,11 @@
 
   /* ---------- Состояние ---------- */
   var state = clone(DEFAULTS);
+  /* Сайт, который сейчас редактируется, и список доступных сайтов.
+     У владельца он один, у мастера — все. */
+  var currentSlug = "";
+  var currentRole = "owner";
+  var sitesList = [];
 
   /* ---------- Табы ---------- */
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".tabs [role='tab']"));
@@ -177,7 +182,7 @@
   function loadBookings() {
     var ul = $("bookings-list");
     if (ul) ul.setAttribute("aria-busy", "true");
-    return Backend.admin.bookings().then(function (res) {
+    return Backend.admin.bookings(currentSlug).then(function (res) {
       if (ul) ul.removeAttribute("aria-busy");
       if (res.status === 401) { onUnauthorized(); return; }
       if (!res.ok || !res.data || !Array.isArray(res.data.bookings)) {
@@ -210,7 +215,7 @@
       reader.onerror = function () { reject(new Error("Не удалось прочитать файл.")); };
       reader.readAsDataURL(file);
     }).then(function (dataUrl) {
-      return Backend.admin.uploadPhoto(dataUrl);
+      return Backend.admin.uploadPhoto(currentSlug, dataUrl);
     }).then(function (res) {
       if (res.status === 401) {
         onUnauthorized();
@@ -225,13 +230,14 @@
 
   /* ---------- Сохранение настроек ---------- */
   function saveSettings(statusId, errorId) {
-    return Backend.admin.saveSettings(state).then(function (res) {
+    return Backend.admin.updateSite(currentSlug, state).then(function (res) {
       if (res.status === 401) { onUnauthorized(); return false; }
       if (!res.ok) {
         if (errorId) showError(errorId, apiError(res, "Не удалось сохранить изменения."));
         return false;
       }
       if (res.data && res.data.settings) state = res.data.settings;
+      syncSiteData();
       if (errorId) showError(errorId, "");
       if (statusId) showStatus(statusId);
       return true;
@@ -520,6 +526,356 @@
     });
   });
 
+  /* ---------- Сайты: мастер-панель ---------- */
+  function findSite(slug) {
+    for (var i = 0; i < sitesList.length; i++) if (sitesList[i].slug === slug) return sitesList[i];
+    return null;
+  }
+
+  function siteLabel(site) {
+    var d = site && site.data ? site.data : {};
+    var name = (d.name && String(d.name).trim()) || site.slug;
+    return name + (site.published ? "" : " · черновик");
+  }
+
+  function siteUrl(slug) {
+    return slug === Backend.defaultSlug ? "/" : "/" + slug + "/";
+  }
+
+  function syncSiteData() {
+    var site = findSite(currentSlug);
+    if (site) site.data = state;
+    renderSites();
+    updateSiteBar();
+    fillCopySelect();
+  }
+
+  function updateSiteBar() {
+    var site = findSite(currentSlug);
+    if (!site) return;
+    $("site-link").href = siteUrl(site.slug);
+    var status = $("site-status");
+    status.textContent = site.published ? "опубликован" : "черновик";
+    status.className = "sitebar-status" + (site.published ? "" : " is-draft");
+    var brandEl = document.querySelector(".admin-brand");
+    if (brandEl) brandEl.textContent = siteLabel(site);
+    var pub = $("publish-btn");
+    pub.hidden = currentRole !== "master";
+    pub.textContent = site.published ? "Скрыть сайт" : "Опубликовать";
+    $("site-select").value = site.slug;
+    var master = currentRole === "master";
+    $("access-note").textContent = master
+      ? "Доступ к сайту «" + siteLabel(site) + "»:"
+      : "Доступ к сайту «" + siteLabel(site) + "». Выдать доступ может владелец платформы.";
+    $("invite-btn").disabled = !master;
+    $("bind-btn").disabled = !master;
+    $("bind-email").disabled = !master;
+  }
+
+  function renderSites() {
+    var ul = $("sites-list");
+    if (!ul) return;
+    ul.textContent = "";
+    $("sites-empty").hidden = sitesList.length > 0;
+
+    sitesList.forEach(function (site) {
+      var li = el("li", "site-row");
+
+      var main = el("div", "site-row-main");
+      var title = el("div", "site-row-title");
+      title.appendChild(el("strong", "", siteLabel(site)));
+      title.appendChild(el("span", "site-badge" + (site.published ? " is-live" : ""), site.published ? "опубликован" : "черновик"));
+      main.appendChild(title);
+
+      var d = site.data || {};
+      var meta = [d.phone, d.address].filter(function (x) { return x && String(x).trim(); }).join(" · ");
+      main.appendChild(el("div", "site-row-meta", meta || "—"));
+
+      var link = el("a", "site-row-url", siteUrl(site.slug));
+      link.href = siteUrl(site.slug);
+      link.target = "_blank";
+      link.rel = "noopener";
+      main.appendChild(link);
+      li.appendChild(main);
+
+      var actions = el("div", "site-row-actions");
+      var editBtn = el("button", "btn btn-ghost btn-sm", "Править");
+      editBtn.type = "button";
+      editBtn.addEventListener("click", function () {
+        selectSite(site.slug);
+        activateTab("bookings");
+      });
+      actions.appendChild(editBtn);
+
+      if (currentRole === "master") {
+        var pubBtn = el("button", "btn btn-ghost btn-sm", site.published ? "Скрыть" : "Опубликовать");
+        pubBtn.type = "button";
+        pubBtn.addEventListener("click", function () {
+          togglePublished(site.slug, !site.published);
+        });
+        actions.appendChild(pubBtn);
+
+        if (site.slug !== Backend.defaultSlug) {
+          var delBtn = el("button", "btn btn-ghost btn-sm", "Удалить");
+          delBtn.type = "button";
+          delBtn.addEventListener("click", function () {
+            if (!confirm("Удалить сайт «" + siteLabel(site) + "»? Вместе с ним удалятся его заявки. Отменить нельзя.")) return;
+            Backend.admin.deleteSite(site.slug).then(function (res) {
+              if (res.status === 401) { onUnauthorized(); return; }
+              if (!res.ok) { alert(apiError(res, "Не удалось удалить сайт.")); return; }
+              sitesList = sitesList.filter(function (x) { return x.slug !== site.slug; });
+              renderSites();
+              fillCopySelect();
+              if (currentSlug === site.slug) selectSite(sitesList[0] ? sitesList[0].slug : "");
+            }).catch(function () { alert(offlineError()); });
+          });
+          actions.appendChild(delBtn);
+        }
+      }
+
+      li.appendChild(actions);
+      ul.appendChild(li);
+    });
+  }
+
+  function fillCopySelect() {
+    var sel = $("new-copy");
+    if (!sel) return;
+    var keep = sel.value;
+    sel.textContent = "";
+    var blank = el("option", "", "Услуги из шаблона, тексты пустые");
+    blank.value = "__blank";
+    sel.appendChild(blank);
+    sitesList.forEach(function (site) {
+      var opt = el("option", "", "Копия: " + siteLabel(site));
+      opt.value = site.slug;
+      sel.appendChild(opt);
+    });
+    if (keep && sel.querySelector('option[value="' + keep + '"]')) sel.value = keep;
+    else sel.value = "__blank";
+  }
+
+  function loadSites() {
+    return Backend.admin.sites().then(function (res) {
+      if (res.status === 401) { onUnauthorized(); return false; }
+      if (!res.ok) {
+        alert(apiError(res, "Не удалось загрузить список сайтов."));
+        return false;
+      }
+      sitesList = res.data.sites || [];
+      currentRole = sitesList.some(function (s) { return s.role === "master"; }) ? "master" : "owner";
+      $("tab-btn-sites").hidden = currentRole !== "master";
+      $("site-bar").hidden = sitesList.length === 0;
+      $("site-select").hidden = sitesList.length < 2;
+      fillCopySelect();
+      renderSites();
+
+      if (!sitesList.length) {
+        $("bookings-empty").hidden = false;
+        $("bookings-empty").textContent = "У вас пока нет сайта. Попросите доступ у владельца платформы.";
+        activateTab("bookings");
+      }
+      return true;
+    }).catch(function () {
+      alert(offlineError());
+      return false;
+    });
+  }
+
+  function selectSite(slug) {
+    var site = findSite(slug);
+    if (!site) {
+      currentSlug = "";
+      return;
+    }
+    currentSlug = slug;
+    currentRole = site.role === "master" ? "master" : "owner";
+    $("tab-btn-sites").hidden = currentRole !== "master";
+
+    /* Список сайтов в переключателе собираем заново: у мастера их много. */
+    var sel = $("site-select");
+    sel.textContent = "";
+    sitesList.forEach(function (s) {
+      var opt = el("option", "", siteLabel(s));
+      opt.value = s.slug;
+      sel.appendChild(opt);
+    });
+
+    updateSiteBar();
+    showError("site-error", "");
+    showError("access-error", "");
+    $("invite-out").hidden = true;
+
+    renderDataForm();
+    renderDesignForm();
+    renderServiceEditors();
+    loadSettings().then(function (ok) {
+      if (!ok) {
+        showError("data-error", "Не удалось загрузить настройки сайта. Обновите страницу.");
+        return;
+      }
+      renderDataForm();
+      renderDesignForm();
+      renderServiceEditors();
+    });
+    loadBookings();
+    loadMembers();
+  }
+
+  function togglePublished(slug, published) {
+    if (!published && !confirm("Скрыть сайт? Он перестанет открываться для клиентов, заявки сохранятся.")) return;
+    Backend.admin.setPublished(slug, published).then(function (res) {
+      if (res.status === 401) { onUnauthorized(); return; }
+      if (!res.ok) { alert(apiError(res, "Не удалось изменить публикацию.")); return; }
+      var site = findSite(slug);
+      if (site) site.published = published;
+      renderSites();
+      if (site) updateSiteBar();
+      fillCopySelect();
+    }).catch(function () { alert(offlineError()); });
+  }
+
+  function loadMembers() {
+    var ul = $("members-list");
+    if (!ul || !currentSlug) return;
+    Backend.admin.members(currentSlug).then(function (res) {
+      ul.textContent = "";
+      if (!res.ok) return;
+      var list = res.data.members || [];
+      if (!list.length) {
+        ul.appendChild(el("li", "member-empty", "Доступ пока никому не выдан."));
+        return;
+      }
+      list.forEach(function (m) {
+        var li = el("li", "member-row");
+        li.appendChild(el("span", "", m.email));
+        if (currentRole === "master") {
+          var rm = el("button", "btn btn-ghost btn-sm", "Снять");
+          rm.type = "button";
+          rm.addEventListener("click", function () {
+            if (!confirm("Снять доступ у " + m.email + "?")) return;
+            Backend.admin.removeMember(currentSlug, m.email).then(function (r) {
+              if (!r.ok) { alert(apiError(r, "Не удалось снять доступ.")); return; }
+              loadMembers();
+            }).catch(function () { alert(offlineError()); });
+          });
+          li.appendChild(rm);
+        }
+        ul.appendChild(li);
+      });
+    }).catch(function () {});
+  }
+
+  $("site-select").addEventListener("change", function () {
+    selectSite(this.value);
+  });
+
+  $("publish-btn").addEventListener("click", function () {
+    var site = findSite(currentSlug);
+    if (!site) return;
+    togglePublished(site.slug, !site.published);
+  });
+
+  $("refresh-sites").addEventListener("click", function () {
+    var btn = this;
+    btn.disabled = true;
+    loadSites().then(function () { btn.disabled = false; });
+  });
+
+  $("invite-btn").addEventListener("click", function () {
+    if (!currentSlug) return;
+    var btn = this;
+    btn.disabled = true;
+    Backend.admin.invite(currentSlug).then(function (res) {
+      btn.disabled = false;
+      if (res.status === 401) { onUnauthorized(); return; }
+      if (!res.ok) { showError("access-error", apiError(res, "Не удалось создать приглашение.")); return; }
+      var link = location.origin + "/claim.html?t=" + res.data.token;
+      var out = $("invite-out");
+      out.hidden = false;
+      out.textContent = "";
+      out.appendChild(el("span", "invite-label", "Одноразовая ссылка для владельца: "));
+      var a = el("a", "invite-link", link);
+      a.href = link;
+      out.appendChild(a);
+      var copy = el("button", "btn btn-ghost btn-sm", "Скопировать");
+      copy.type = "button";
+      copy.addEventListener("click", function () {
+        var done = function () { copy.textContent = "Скопировано"; };
+        if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, done);
+        else done();
+      });
+      out.appendChild(copy);
+    }).catch(function () {
+      btn.disabled = false;
+      showError("access-error", offlineError());
+    });
+  });
+
+  $("bind-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!currentSlug) return;
+    var email = ($("bind-email").value || "").trim();
+    if (!email) { showError("access-error", "Введите email."); return; }
+    Backend.admin.bindEmail(currentSlug, email).then(function (res) {
+      if (res.status === 401) { onUnauthorized(); return; }
+      if (!res.ok) { showError("access-error", apiError(res, "Не удалось выдать доступ.")); return; }
+      showError("access-error", "");
+      $("bind-email").value = "";
+      loadMembers();
+    }).catch(function () { showError("access-error", offlineError()); });
+  });
+
+  $("site-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var slug = ($("new-slug").value || "").trim().toLowerCase();
+    var name = ($("new-name").value || "").trim();
+    if (!/^[a-z0-9][a-z0-9-]{1,38}$/.test(slug)) {
+      showError("site-error", "Адрес: латиница, цифры и дефис, 2–39 символов. Например go-serves.");
+      return;
+    }
+    if (!name) { showError("site-error", "Введите название автосервиса."); return; }
+
+    var source = $("new-copy").value;
+    var base = clone(DEFAULTS);
+    if (source !== "__blank") {
+      var src = findSite(source);
+      if (src) base = clone(src.data || DEFAULTS);
+    } else {
+      base.name = "";
+      base.tagline = "";
+      base.phone = "";
+      base.address = "";
+      base.hours = "";
+    }
+    base.name = name;
+    var phone = ($("new-phone").value || "").trim();
+    var address = ($("new-address").value || "").trim();
+    var hours = ($("new-hours").value || "").trim();
+    if (phone) base.phone = phone;
+    if (address) base.address = address;
+    if (hours) base.hours = hours;
+
+    var published = $("new-published").checked;
+    var btn = $("create-site");
+    btn.disabled = true;
+    showError("site-error", "");
+    Backend.admin.createSite({ slug: slug, settings: base, published: published }).then(function (res) {
+      btn.disabled = false;
+      if (res.status === 401) { onUnauthorized(); return; }
+      if (!res.ok) { showError("site-error", apiError(res, "Не удалось создать сайт.")); return; }
+      showStatus($("create-status"));
+      $("site-form").reset();
+      sitesList.push({ slug: slug, published: published, data: base, role: "master" });
+      renderSites();
+      fillCopySelect();
+      selectSite(slug);
+    }).catch(function () {
+      btn.disabled = false;
+      showError("site-error", offlineError());
+    });
+  });
+
   /* ---------- Авторизация ---------- */
   function showAuth() {
     $("admin-app").hidden = true;
@@ -532,7 +888,7 @@
   /* Настройки живут на сервере: без этой загрузки формы показали бы
      дефолты и сохранение затёрло бы реальные услуги. */
   function loadSettings() {
-    return Backend.admin.getSettings().then(function (res) {
+    return Backend.admin.getSettings(currentSlug).then(function (res) {
       if (res.status === 401) { onUnauthorized(); return false; }
       if (res.ok && res.data) {
         state = withDefaults(res.data.settings);
@@ -550,15 +906,12 @@
     renderDesignForm();
     renderServiceEditors();
     activateTab("bookings");
-    loadBookings();
-    loadSettings().then(function (ok) {
-      if (!ok) {
-        showError("data-error", "Не удалось загрузить настройки. Обновите страницу.");
-        return;
-      }
-      renderDataForm();
-      renderDesignForm();
-      renderServiceEditors();
+    loadSites().then(function (ok) {
+      if (!ok) return;
+      var wanted = "";
+      try { wanted = new URLSearchParams(location.search).get("s") || ""; } catch (e) {}
+      var site = findSite(wanted) || sitesList[0];
+      if (site) selectSite(site.slug);
     });
   }
 

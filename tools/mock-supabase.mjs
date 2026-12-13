@@ -1,10 +1,11 @@
 /* Локальная заглушка Supabase для проверок без сети и без облака.
-   Повторяет контракт, который использует backend.js: Auth, REST (settings,
-   bookings), RPC из supabase/schema.sql и Storage. Плюс раздаёт статику —
-   страницы обращаются к «Supabase» на том же origin.
+   Повторяет контракт из backend.js и supabase/schema.sql: Auth, RPC
+   (site_config, create_booking, admin_*, claim_site) и Storage. Плюс
+   раздаёт статику и ведёт себя как GitHub Pages: неизвестный путь отдаёт
+   404.html, поэтому сайты открываются по /garant-avto/, /go-serves/ и т. д.
 
    Запуск вручную: node tools/mock-supabase.mjs  (порт 8799)
-   Для тестов: import { startMock } from "./mock-supabase.mjs" */
+   Для проверок: import { startMock } from "./mock-supabase.mjs" */
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
@@ -14,6 +15,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const ADMIN_EMAIL = "owner@example.com";
 export const ADMIN_PASSWORD = "verify-pass-12345";
+export const DEFAULT_SLUG = "garant-avto";
 
 const MIME = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -24,15 +26,22 @@ const MIME = {
 };
 
 const sha256 = (v) => crypto.createHash("sha256").update(v).digest("hex");
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}$/;
+const DAY = 86400000;
 
-function createState() {
+function createState(adminEmail, adminPassword) {
+  const tenants = new Map();
+  tenants.set(DEFAULT_SLUG, { slug: DEFAULT_SLUG, published: true, data: {}, created_at: new Date().toISOString() });
+
   return {
-    settings: {},
-    bookings: [],
+    tenants,
+    members: new Map([[DEFAULT_SLUG, new Set([adminEmail])]]),
+    invites: new Map(),          // token -> { slug, expires_at }
+    bookings: [],                // { id, slug, iso, phone, reason, client_hash, created_at }
     uploads: new Map(),
-    users: new Map([[ADMIN_EMAIL, ADMIN_PASSWORD]]),
-    sessions: new Map(),   // access_token -> email
-    refresh: new Map()     // refresh_token -> email
+    users: new Map([[adminEmail, adminPassword]]),
+    sessions: new Map(),         // access_token -> email
+    refresh: new Map()           // refresh_token -> email
   };
 }
 
@@ -68,11 +77,9 @@ function toIso(value) {
 
 export async function startMock(options = {}) {
   const port = options.port || 0;
-  const state = createState();
-  if (options.adminEmail) {
-    state.users.clear();
-    state.users.set(options.adminEmail, options.adminPassword || ADMIN_PASSWORD);
-  }
+  const adminEmail = (options.adminEmail || ADMIN_EMAIL).trim().toLowerCase();
+  const adminPassword = options.adminPassword || ADMIN_PASSWORD;
+  const state = createState(adminEmail, adminPassword);
   const origin = (req) => "http://" + (req.headers.host || "127.0.0.1:" + port);
 
   const tokenUser = (req) => {
@@ -82,12 +89,26 @@ export async function startMock(options = {}) {
     return state.sessions.get(token) || null;
   };
 
+  const isMaster = (email) => email === adminEmail;
+  const roleOf = (email, slug) => {
+    if (isMaster(email)) return "master";
+    const set = state.members.get(slug);
+    return set && set.has(email) ? "owner" : null;
+  };
+  const canEdit = (email, slug) => roleOf(email, slug) !== null;
+
   const bookingRow = (b) => ({
-    id: b.id, iso: b.iso, phone: b.phone, reason: b.reason,
-    client_hash: b.client_hash, created_at: b.created_at
+    id: b.id, iso: b.iso, phone: b.phone, reason: b.reason, created_at: b.created_at
   });
 
-  const server = http.createServer(async (req, res) => {
+  const siteInfo = (tenant, email) => ({
+    slug: tenant.slug,
+    published: !!tenant.published,
+    data: tenant.data || {},
+    role: roleOf(email, tenant.slug)
+  });
+
+  const servers = http.createServer(async (req, res) => {
     const url = new URL(req.url, origin(req));
     const p = url.pathname;
     const method = req.method;
@@ -95,25 +116,60 @@ export async function startMock(options = {}) {
     try {
       /* ---------- Управление заглушкой ---------- */
       if (p === "/__test/reset" && method === "POST") {
+        const body = await readBody(req).then((b) => b.length ? JSON.parse(b) : {}).catch(() => ({}));
+        const fresh = createState(adminEmail, adminPassword);
+        state.tenants = fresh.tenants;
+        state.members = fresh.members;
+        state.invites = fresh.invites;
         state.bookings.length = 0;
-        state.settings = {};
         state.uploads.clear();
         state.sessions.clear();
         state.refresh.clear();
-        const body = await readBody(req).then((b) => b.length ? JSON.parse(b) : {}).catch(() => ({}));
-        if (body.adminEmail) state.users.set(body.adminEmail, body.adminPassword || ADMIN_PASSWORD);
+        if (body.adminEmail) {
+          const email = String(body.adminEmail).trim().toLowerCase();
+          state.users.set(email, body.adminPassword || ADMIN_PASSWORD);
+        }
         return json(res, 200, { ok: true });
       }
 
       if (p === "/__test/state" && method === "GET") {
         return json(res, 200, {
-          bookings: state.bookings.map(bookingRow),
-          settings: state.settings,
+          tenants: Array.from(state.tenants.values()).map((t) => ({
+            slug: t.slug, published: !!t.published, data: t.data,
+            members: Array.from(state.members.get(t.slug) || [])
+          })),
+          bookings: state.bookings.map((b) => Object.assign({ slug: b.slug }, bookingRow(b))),
           uploads: Array.from(state.uploads.keys())
         });
       }
 
       /* ---------- Auth ---------- */
+      if (p === "/auth/v1/signup" && method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        const email = String(body.email || "").trim().toLowerCase();
+        const password = String(body.password || "");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return json(res, 400, { code: "email_invalid", message: "Invalid email" });
+        }
+        if (password.length < 6) {
+          return json(res, 400, { code: "weak_password", message: "Password should be at least 6 characters." });
+        }
+        if (state.users.has(email)) {
+          return json(res, 400, { code: "user_already_exists", message: "User already registered" });
+        }
+        state.users.set(email, password);
+        /* Почта в заглушке не отправляется — подтверждение выключено. */
+        const access = "acc_" + crypto.randomUUID();
+        const refresh = "ref_" + crypto.randomUUID();
+        state.sessions.set(access, email);
+        state.refresh.set(refresh, email);
+        return json(res, 200, {
+          access_token: access, refresh_token: refresh,
+          token_type: "bearer", expires_in: 3600,
+          user: { id: sha256(email).slice(0, 32), email }
+        });
+      }
+
       if (p === "/auth/v1/token" && method === "POST") {
         const body = JSON.parse((await readBody(req)).toString() || "{}");
         const grant = url.searchParams.get("grant_type");
@@ -172,31 +228,48 @@ export async function startMock(options = {}) {
         return res.end();
       }
 
-      /* ---------- RPC из schema.sql ---------- */
-      if (p === "/rest/v1/rpc/public_taken_days" && method === "POST") {
-        const today = new Date().toISOString().slice(0, 10);
-        return json(res, 200, state.bookings.filter((b) => b.iso >= today).map((b) => ({ iso: b.iso })));
+      /* ---------- RPC: публичная часть ---------- */
+      const rpc = (name) => p === "/rest/v1/rpc/" + name && method === "POST";
+      const bodyOf = async () => JSON.parse((await readBody(req)).toString() || "{}");
+
+      if (rpc("site_config")) {
+        const body = await bodyOf();
+        const tenant = state.tenants.get(String(body.p_slug || ""));
+        /* Как в схеме: черновик для посторонних — null, то есть «нет сайта». */
+        const viewer = tokenUser(req);
+        if (!tenant || (!tenant.published && !canEdit(viewer, tenant.slug))) {
+          return json(res, 200, null);
+        }
+        const taken = state.bookings.filter((b) => b.slug === tenant.slug).map((b) => ({ iso: b.iso }));
+        return json(res, 200, {
+          slug: tenant.slug, published: !!tenant.published, data: tenant.data || {}, taken
+        });
       }
 
-      if (p === "/rest/v1/rpc/create_booking" && method === "POST") {
-        const body = JSON.parse((await readBody(req)).toString() || "{}");
+      if (rpc("create_booking")) {
+        const body = await bodyOf();
+        const tenant = state.tenants.get(String(body.p_slug || ""));
+        if (!tenant) return json(res, 404, { code: "site_not_found", message: "unknown_site" });
+        /* Черновик для посторонних неотличим от несуществующего адреса. */
+        if (!tenant.published) return json(res, 400, { code: "P0001", message: "site_not_found" });
+
         const clientId = String(body.p_client_id || "");
         const iso = toIso(body.p_iso);
         const phone = String(body.p_phone || "").trim();
         const reason = String(body.p_reason || "").trim();
         if (clientId.length < 20) return json(res, 400, { code: "P0001", message: "client_required" });
         const today = new Date().toISOString().slice(0, 10);
-        const limit = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+        const limit = new Date(Date.now() + 14 * DAY).toISOString().slice(0, 10);
         if (!iso || iso < today || iso > limit) {
           return json(res, 400, { code: "P0001", message: "date_out_of_range" });
         }
         if (phone.length < 5 || phone.length > 32) return json(res, 400, { code: "P0001", message: "bad_phone" });
         if (reason.length < 3 || reason.length > 120) return json(res, 400, { code: "P0001", message: "bad_reason" });
-        if (state.bookings.some((b) => b.iso === iso)) {
+        if (state.bookings.some((b) => b.slug === tenant.slug && b.iso === iso)) {
           return json(res, 400, { code: "P0001", message: "day_taken" });
         }
         const row = {
-          id: crypto.randomUUID(), iso, phone, reason,
+          id: crypto.randomUUID(), slug: tenant.slug, iso, phone, reason,
           client_hash: sha256(clientId), created_at: new Date().toISOString()
         };
         state.bookings.push(row);
@@ -205,103 +278,275 @@ export async function startMock(options = {}) {
         });
       }
 
-      if (p === "/rest/v1/rpc/my_bookings" && method === "POST") {
-        const body = JSON.parse((await readBody(req)).toString() || "{}");
+      if (rpc("my_bookings")) {
+        const body = await bodyOf();
         const hash = sha256(String(body.p_client_id || ""));
-        const list = state.bookings.filter((b) => b.client_hash === hash).sort((a, b) => a.iso.localeCompare(b.iso));
+        const list = state.bookings
+          .filter((b) => b.slug === String(body.p_slug || "") && b.client_hash === hash)
+          .sort((a, b) => a.iso.localeCompare(b.iso));
         return json(res, 200, list.map(bookingRow));
       }
 
-      if (p === "/rest/v1/rpc/cancel_booking" && method === "POST") {
-        const body = JSON.parse((await readBody(req)).toString() || "{}");
+      if (rpc("cancel_booking")) {
+        const body = await bodyOf();
         const hash = sha256(String(body.p_client_id || ""));
+        /* Как в схеме: отмена — только по id и ключу устройства. */
         const idx = state.bookings.findIndex((b) => b.id === body.p_id && b.client_hash === hash);
         if (idx === -1) return json(res, 200, false);
         state.bookings.splice(idx, 1);
         return json(res, 200, true);
       }
 
-      /* ---------- REST ---------- */
-      if (p === "/rest/v1/settings") {
-        if (method === "GET") {
-          return json(res, 200, [{ id: 1, data: state.settings }]);
-        }
-        if (method === "PATCH") {
-          if (!tokenUser(req)) return json(res, 401, { message: "unauthorized" });
-          const body = JSON.parse((await readBody(req)).toString() || "{}");
-          state.settings = body.data || {};
-          return json(res, 200, [{ id: 1, data: state.settings }]);
-        }
+      /* ---------- RPC: панель ---------- */
+      const requireUser = () => {
+        const owner = tokenUser(req);
+        if (!owner) { json(res, 401, { message: "unauthorized" }); return null; }
+        return owner;
+      };
+
+      if (rpc("my_sites")) {
+        const owner = requireUser();
+        if (!owner) return;
+        const sites = Array.from(state.tenants.values())
+          .filter((t) => canEdit(owner, t.slug))
+          .map((t) => siteInfo(t, owner));
+        return json(res, 200, sites);
       }
 
-      if (p === "/rest/v1/bookings") {
-        if (!tokenUser(req)) return json(res, 401, { message: "unauthorized" });
-        if (method === "GET") {
-          const list = state.bookings.slice().sort((a, b) => a.iso.localeCompare(b.iso));
-          return json(res, 200, list.map((b) => ({
-            id: b.id, iso: b.iso, phone: b.phone, reason: b.reason, created_at: b.created_at
-          })));
+      if (rpc("admin_get_site")) {
+        const owner = requireUser();
+        if (!owner) return;
+        const body = await bodyOf();
+        const tenant = state.tenants.get(String(body.p_slug || ""));
+        if (!tenant) return json(res, 404, { code: "site_not_found", message: "unknown_site" });
+        if (!canEdit(owner, tenant.slug)) return json(res, 403, { code: "not_member", message: "not_member" });
+        return json(res, 200, {
+          slug: tenant.slug, published: !!tenant.published, data: tenant.data || {}
+        });
+      }
+
+      if (rpc("admin_update_site")) {
+        const owner = requireUser();
+        if (!owner) return;
+        const body = await bodyOf();
+        const tenant = state.tenants.get(String(body.p_slug || ""));
+        if (!tenant) return json(res, 404, { code: "site_not_found", message: "unknown_site" });
+        if (!canEdit(owner, tenant.slug)) return json(res, 403, { code: "not_member", message: "not_member" });
+        if (body.p_data === undefined || body.p_data === null) {
+          return json(res, 400, { code: "bad_settings", message: "bad_settings" });
         }
-        if (method === "DELETE") {
-          const id = String(url.searchParams.get("id") || "").replace(/^eq\./, "");
-          const idx = state.bookings.findIndex((b) => b.id === id);
-          if (idx === -1) return json(res, 404, { message: "not_found" });
-          state.bookings.splice(idx, 1);
-          res.writeHead(204);
-          return res.end();
+        tenant.data = body.p_data;
+        return json(res, 200, {
+          slug: tenant.slug, published: !!tenant.published, data: tenant.data
+        });
+      }
+
+      if (rpc("admin_create_site")) {
+        const owner = requireUser();
+        if (!owner) return;
+        if (!isMaster(owner)) return json(res, 403, { code: "not_master", message: "not_master" });
+        const body = await bodyOf();
+        const slug = String(body.p_slug || "").trim().toLowerCase();
+        if (!SLUG_RE.test(slug)) return json(res, 400, { code: "bad_slug", message: "bad_slug" });
+        if (state.tenants.has(slug)) return json(res, 409, { code: "slug_taken", message: "slug_taken" });
+        const tenant = {
+          slug,
+          published: !!body.p_published,
+          data: body.p_data || {},
+          created_at: new Date().toISOString()
+        };
+        state.tenants.set(slug, tenant);
+        state.members.set(slug, new Set());
+        return json(res, 200, {
+          slug: tenant.slug, published: tenant.published, data: tenant.data, role: "master"
+        });
+      }
+
+      if (rpc("admin_set_published")) {
+        const owner = requireUser();
+        if (!owner) return;
+        if (!isMaster(owner)) return json(res, 403, { code: "not_master", message: "not_master" });
+        const body = await bodyOf();
+        const tenant = state.tenants.get(String(body.p_slug || ""));
+        if (!tenant) return json(res, 404, { code: "site_not_found", message: "unknown_site" });
+        tenant.published = !!body.p_published;
+        return json(res, 200, { slug: tenant.slug, published: tenant.published });
+      }
+
+      if (rpc("admin_delete_site")) {
+        const owner = requireUser();
+        if (!owner) return;
+        if (!isMaster(owner)) return json(res, 403, { code: "not_master", message: "not_master" });
+        const body = await bodyOf();
+        const slug = String(body.p_slug || "");
+        if (slug === DEFAULT_SLUG) return json(res, 400, { code: "site_is_default", message: "site_is_default" });
+        if (!state.tenants.has(slug)) return json(res, 404, { code: "site_not_found", message: "unknown_site" });
+        state.tenants.delete(slug);
+        state.members.delete(slug);
+        for (let i = state.bookings.length - 1; i >= 0; i--) {
+          if (state.bookings[i].slug === slug) state.bookings.splice(i, 1);
         }
+        return json(res, 200, true);
+      }
+
+      if (rpc("admin_bookings")) {
+        const owner = requireUser();
+        if (!owner) return;
+        const body = await bodyOf();
+        const slug = String(body.p_slug || "");
+        if (!canEdit(owner, slug)) return json(res, 403, { code: "not_member", message: "not_member" });
+        const list = state.bookings.filter((b) => b.slug === slug).sort((a, b) => a.iso.localeCompare(b.iso));
+        return json(res, 200, list.map((b) => ({
+          id: b.id, iso: b.iso, phone: b.phone, reason: b.reason, createdAt: b.created_at
+        })));
+      }
+
+      if (rpc("admin_delete_booking")) {
+        const owner = requireUser();
+        if (!owner) return;
+        const body = await bodyOf();
+        const idx = state.bookings.findIndex((b) => b.id === body.p_id);
+        if (idx === -1) return json(res, 404, { code: "booking_not_found", message: "booking_not_found" });
+        if (!canEdit(owner, state.bookings[idx].slug)) {
+          return json(res, 403, { code: "not_member", message: "not_member" });
+        }
+        state.bookings.splice(idx, 1);
+        return json(res, 200, true);
+      }
+
+      if (rpc("admin_members")) {
+        const owner = requireUser();
+        if (!owner) return;
+        const body = await bodyOf();
+        const slug = String(body.p_slug || "");
+        if (!canEdit(owner, slug)) return json(res, 403, { code: "not_member", message: "not_member" });
+        const members = Array.from(state.members.get(slug) || []).map((email) => ({ email }));
+        return json(res, 200, members);
+      }
+
+      if (rpc("admin_remove_member")) {
+        const owner = requireUser();
+        if (!owner) return;
+        if (!isMaster(owner)) return json(res, 403, { code: "not_master", message: "not_master" });
+        const body = await bodyOf();
+        const set = state.members.get(String(body.p_slug || ""));
+        if (set) set.delete(String(body.p_email || "").trim().toLowerCase());
+        return json(res, 200, true);
+      }
+
+      if (rpc("admin_bind_email")) {
+        const owner = requireUser();
+        if (!owner) return;
+        if (!isMaster(owner)) return json(res, 403, { code: "not_master", message: "not_master" });
+        const body = await bodyOf();
+        const slug = String(body.p_slug || "");
+        const email = String(body.p_email || "").trim().toLowerCase();
+        const tenant = state.tenants.get(slug);
+        if (!tenant) return json(res, 404, { code: "site_not_found", message: "unknown_site" });
+        if (!state.users.has(email)) return json(res, 400, { code: "user_not_found", message: "user_not_found" });
+        if (!state.members.has(slug)) state.members.set(slug, new Set());
+        state.members.get(slug).add(email);
+        return json(res, 200, { slug, email });
+      }
+
+      if (rpc("admin_invite")) {
+        const owner = requireUser();
+        if (!owner) return;
+        if (!isMaster(owner)) return json(res, 403, { code: "not_master", message: "not_master" });
+        const body = await bodyOf();
+        const slug = String(body.p_slug || "");
+        if (!state.tenants.has(slug)) return json(res, 404, { code: "site_not_found", message: "unknown_site" });
+        const token = crypto.randomBytes(24).toString("base64url");
+        state.invites.set(token, { slug, expires_at: Date.now() + 7 * DAY });
+        return json(res, 200, token);
+      }
+
+      if (rpc("claim_site")) {
+        const owner = requireUser();
+        if (!owner) return;
+        const body = await bodyOf();
+        const token = String(body.p_token || "");
+        const invite = state.invites.get(token);
+        if (!invite || invite.expires_at < Date.now()) {
+          return json(res, 400, { code: "invite_invalid", message: "invite_invalid" });
+        }
+        if (!state.tenants.has(invite.slug)) {
+          return json(res, 400, { code: "invite_invalid", message: "invite_invalid" });
+        }
+        if (!state.members.has(invite.slug)) state.members.set(invite.slug, new Set());
+        state.members.get(invite.slug).add(owner);
+        state.invites.delete(token);
+        return json(res, 200, invite.slug);
       }
 
       /* ---------- Storage ---------- */
       if (p.startsWith("/storage/v1/object/photos/") && method === "POST") {
-        if (!tokenUser(req)) return json(res, 401, { message: "unauthorized" });
-        const name = p.slice("/storage/v1/object/photos/".length);
+        const owner = requireUser();
+        if (!owner) return;
+        const name = decodeURIComponent(p.slice("/storage/v1/object/photos/".length));
         const buf = await readBody(req);
         state.uploads.set(name, { buffer: buf, type: req.headers["content-type"] || "application/octet-stream" });
         return json(res, 200, { Key: "photos/" + name });
       }
 
       if (p.startsWith("/storage/v1/object/public/photos/") && method === "GET") {
-        const name = p.slice("/storage/v1/object/public/photos/".length);
+        const name = decodeURIComponent(p.slice("/storage/v1/object/public/photos/".length));
         const file = state.uploads.get(name);
         if (!file) return json(res, 404, { message: "not_found" });
         res.writeHead(200, { "Content-Type": file.type, "Cache-Control": "no-store" });
         return res.end(file.buffer);
       }
 
-      /* ---------- Статика ---------- */
+      /* ---------- Статика (как GitHub Pages) ---------- */
       let rel = decodeURIComponent(p);
-      if (rel === "/") rel = "/index.html";
+
       if (rel === "/backend-config.js") {
         const text = `window.GARANT_BACKEND = { url: ${JSON.stringify(origin(req))}, anonKey: "mock-anon-key-for-local-checks" };\n`;
         res.writeHead(200, { "Content-Type": MIME[".js"], "Cache-Control": "no-store" });
         return res.end(text);
       }
+
       if (rel.split("/").includes("..") || rel.startsWith("/data/") || rel.startsWith("/server/") || rel.startsWith("/.git")) {
         return json(res, 404, { message: "not_found" });
       }
+
+      /* /slug/ и /slug — отдаём 404.html: там slug берётся из адреса. */
+      const segs = rel.split("/").filter(Boolean);
+      if (segs.length && !path.extname(rel)) {
+        rel = "/404.html";
+      }
+      if (rel === "/") rel = segs.length ? "/404.html" : "/index.html";
+
       const file = path.join(ROOT, rel);
-      if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      if (!file.startsWith(ROOT) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        if (rel !== "/404.html") {
+          const fallback = path.join(ROOT, "404.html");
+          if (fs.existsSync(fallback)) {
+            res.writeHead(404, { "Content-Type": MIME[".html"], "Cache-Control": "no-store" });
+            return res.end(fs.readFileSync(fallback));
+          }
+        }
         return json(res, 404, { message: "not_found" });
       }
       res.writeHead(200, {
-        "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
+        "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
         "Cache-Control": "no-store"
       });
-      return fs.createReadStream(file).pipe(res);
-    } catch (e) {
-      return json(res, 500, { message: String(e && e.message || e) });
+      return res.end(fs.readFileSync(file));
+    } catch (err) {
+      return json(res, 500, { message: String(err && err.message || err) });
     }
   });
 
-  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
-  const base = "http://127.0.0.1:" + server.address().port;
+  await new Promise((resolve) => servers.listen(port, "127.0.0.1", resolve));
+  const base = "http://127.0.0.1:" + servers.address().port;
 
   return {
     base,
     state,
-    adminEmail: options.adminEmail || ADMIN_EMAIL,
-    adminPassword: options.adminPassword || ADMIN_PASSWORD,
+    defaultSlug: DEFAULT_SLUG,
+    adminEmail,
+    adminPassword,
     async reset(body) {
       await fetch(base + "/__test/reset", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -309,7 +554,7 @@ export async function startMock(options = {}) {
       });
     },
     async stop() {
-      await new Promise((resolve) => server.close(resolve));
+      await new Promise((resolve) => servers.close(resolve));
     }
   };
 }
@@ -317,6 +562,8 @@ export async function startMock(options = {}) {
 /* Прямой запуск: удобно открыть сайт локально как на Pages. */
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const mock = await startMock({ port: Number(process.env.PORT) || 8799 });
-  console.log("Мок Supabase + сайт: " + mock.base);
-  console.log("Панель: " + mock.base + "/admin.html — " + mock.adminEmail + " / " + mock.adminPassword);
+  console.log("Заглушка Supabase: " + mock.base);
+  console.log("Сайт:    " + mock.base + "/");
+  console.log("Панель:  " + mock.base + "/admin.html");
+  console.log("Логин:   " + mock.adminEmail + " / " + mock.adminPassword);
 }

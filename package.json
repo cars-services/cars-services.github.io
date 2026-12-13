@@ -2,7 +2,7 @@
   "name": "garant-avto",
   "version": "1.0.0",
   "private": true,
-  "description": "Сайт автосервиса «Гарант авто»: статический фронтенд, Supabase и панель владельца",
+  "description": "Сайты автосервисов на одном статическом фронтенде: Supabase, панель владельца, много сайтов",
   "type": "commonjs",
   "main": "server.js",
   "engines": {
@@ -13,7 +13,8 @@
     "mock": "node tools/mock-supabase.mjs",
     "test": "node --test tests/",
     "verify": "node tools/verify.mjs",
-    "verify:admin": "node tools/verify-admin.mjs"
+    "verify:admin": "node tools/verify-admin.mjs",
+    "build:404": "node tools/build-404.mjs"
   },
   "license": "UNLICENSED"
 }

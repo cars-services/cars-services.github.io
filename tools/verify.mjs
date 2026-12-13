@@ -27,7 +27,7 @@ async function waitFor(fn, timeout = 15000, step = 250) {
     try { const v = await fn(); if (v) return v; } catch {}
     await sleep(step);
   }
-  throw new Error("timeout");
+  throw new Error("timeout: " + fn.toString().replace(/\s+/g, " ").slice(0, 140));
 }
 
 /* Локальная заглушка Supabase: тот же контракт, что у облака. */
@@ -164,7 +164,7 @@ async function main() {
       const mine = () => fetch('/rest/v1/rpc/my_bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: window.GARANT_BACKEND.anonKey },
-        body: JSON.stringify({ p_client_id: cid() })
+        body: JSON.stringify({ p_slug: 'garant-avto', p_client_id: cid() })
       }).then((r) => r.json()).catch(() => null);
 
       try {
