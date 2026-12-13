@@ -614,10 +614,11 @@ begin
 end $$;
 
 -- Старые сигнатуры (однотенантная версия) больше не нужны.
+-- cancel_booking(uuid, text) сюда не входит: у новой версии та же сигнатура,
+-- и drop удалил бы только что созданную функцию.
 drop function if exists public.public_taken_days();
 drop function if exists public.create_booking(date, text, text, text);
 drop function if exists public.my_bookings(text);
-drop function if exists public.cancel_booking(uuid, text);
 
 revoke all on function public.site_config(text) from public;
 revoke all on function public.create_booking(text, date, text, text, text) from public;
