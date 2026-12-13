@@ -12,6 +12,7 @@
     "start": "node server.js",
     "mock": "node tools/mock-supabase.mjs",
     "test": "node --test tests/",
+    "check:live": "node tools/check-live.cjs",
     "verify": "node tools/verify.mjs",
     "verify:admin": "node tools/verify-admin.mjs",
     "build:404": "node tools/build-404.mjs"
