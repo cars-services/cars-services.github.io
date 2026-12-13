@@ -3,7 +3,7 @@
    (/garant-avto/, /go-serves/, ...), поэтому закэшированная страница легко
    показала бы чужой автосервис. Запросы к Supabase тоже не кэшируем:
    заявки и данные сайта должны быть свежими. */
-const CACHE = "garant-shell-v13";
+const CACHE = "garant-shell-v14";
 
 const PRECACHE = [
   "/styles.css",
