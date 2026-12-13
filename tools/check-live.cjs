@@ -75,7 +75,9 @@ async function main() {
     phone: document.querySelector('.header-phone') ? document.querySelector('.header-phone').textContent.trim() : null,
     days: document.querySelectorAll('.day').length,
     services: document.querySelectorAll('.service-card').length,
-    hero: (document.querySelector('.hero') || {}).hidden === false
+    hero: (document.querySelector('.hero') || {}).hidden === false,
+    stubText: document.getElementById('stub-page') ? document.getElementById('stub-page').innerText.trim() : null,
+    visibleText: document.body.innerText.trim().slice(0, 200)
   })`;
   const r = await send("Runtime.evaluate", { expression: expr, returnByValue: true });
   const errors = events
