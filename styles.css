@@ -39,6 +39,18 @@ body {
 
 [hidden] { display: none !important; }
 
+/* Корень домена: одна строка текста на пустой странице. */
+.stub-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted, #6b7280);
+  font-size: 17px;
+}
+
 img, svg { display: block; }
 
 a { color: inherit; }

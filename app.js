@@ -94,6 +94,18 @@
     });
   }
 
+  /* Корень домена — не сайт: оставляем на странице только текст. */
+  function showPlainStub() {
+    var stub = $("stub-page");
+    if (stub) {
+      Array.prototype.forEach.call(document.body.children, function (el) {
+        if (el !== stub) el.hidden = true;
+      });
+      stub.hidden = false;
+    }
+    document.title = "Такого сайта нет";
+  }
+
   var UNAVAILABLE = {
     draft: {
       title: "Сайт готовится к запуску",
@@ -889,7 +901,7 @@
   } else {
     /* Корень домена — не сайт. */
     document.documentElement.setAttribute("data-config", "ready");
-    showUnavailable("notfound");
+    showPlainStub();
   }
   booted = true;
 

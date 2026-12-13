@@ -286,9 +286,11 @@ async function main() {
     const root = await send("Runtime.evaluate", {
       expression: `({
         title: document.title,
-        stub: !document.getElementById('site-unavailable').hidden,
+        text: document.getElementById('stub-page').innerText.trim(),
+        stubVisible: !document.getElementById('stub-page').hidden,
+        headerHidden: document.querySelector('header').hidden,
         formHidden: document.getElementById('booking-form').hidden,
-        heading: document.getElementById('site-unavailable-title').textContent.trim()
+        visibleText: document.body.innerText.trim()
       })`,
       returnByValue: true
     });
