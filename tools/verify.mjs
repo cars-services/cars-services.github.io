@@ -32,7 +32,7 @@ async function waitFor(fn, timeout = 15000, step = 250) {
 
 /* Локальная заглушка Supabase: тот же контракт, что у облака. */
 async function startBackend() {
-  return startMock();
+  return startMock({ draftSite: true });
 }
 
 async function main() {
@@ -315,6 +315,28 @@ async function main() {
       returnByValue: true
     });
     checks.root = root.result?.result?.value;
+
+    /* Черновик для постороннего: «Такого сайта нет.», сайт не показан. */
+    await send("Page.navigate", { url: BASE + "/draft-site/" });
+    await waitFor(async () => {
+      const r = await send("Runtime.evaluate", {
+        expression: 'document.documentElement.getAttribute("data-config")',
+        returnByValue: true
+      });
+      return r.result?.result?.value === "ready";
+    }, 10000, 150);
+    await sleep(400);
+    const draft = await send("Runtime.evaluate", {
+      expression: `({
+        title: document.title,
+        text: document.getElementById('stub-page').innerText.trim(),
+        stubVisible: !document.getElementById('stub-page').hidden,
+        appHidden: document.querySelector('.app').hidden,
+        brand: document.querySelector('.brand-name').innerText.trim()
+      })`,
+      returnByValue: true
+    });
+    checks.draft = draft.result?.result?.value;
 
     checks.consoleErrors = consoleErrors;
     console.log(JSON.stringify(checks, null, 2));

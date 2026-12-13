@@ -48,9 +48,13 @@ const sha256 = (v) => crypto.createHash("sha256").update(v).digest("hex");
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}$/;
 const DAY = 86400000;
 
-function createState(adminEmail, adminPassword) {
+function createState(adminEmail, adminPassword, options) {
   const tenants = new Map();
   tenants.set(DEFAULT_SLUG, { slug: DEFAULT_SLUG, published: true, data: structuredClone(SITE_DATA), created_at: new Date().toISOString() });
+  /* Черновик для проверки: посторонний должен увидеть «Такого сайта нет.». */
+  if (options && options.draftSite) {
+    tenants.set("draft-site", { slug: "draft-site", published: false, data: structuredClone(SITE_DATA), created_at: new Date().toISOString() });
+  }
 
   return {
     tenants,
@@ -98,7 +102,7 @@ export async function startMock(options = {}) {
   const port = options.port || 0;
   const adminEmail = (options.adminEmail || ADMIN_EMAIL).trim().toLowerCase();
   const adminPassword = options.adminPassword || ADMIN_PASSWORD;
-  const state = createState(adminEmail, adminPassword);
+  const state = createState(adminEmail, adminPassword, options);
   const origin = (req) => "http://" + (req.headers.host || "127.0.0.1:" + port);
 
   const tokenUser = (req) => {

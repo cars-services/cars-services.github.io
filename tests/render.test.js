@@ -64,3 +64,13 @@ test("умолчания в скрипте пустые — сайт рисуе�
   assert.match(app, /services: \[\]/);
   assert.doesNotMatch(app, /Гарант|857-01-21|Адмирала Корнилова/);
 });
+
+test("подвал прижат к низу, карточки «черновик» больше нет", () => {
+  const css = read("styles.css");
+  assert.match(css, /\.app \{[^}]*display: flex;/);
+  assert.match(css, /\.app \{[^}]*min-height: 100dvh;/);
+  assert.match(css, /\.app-main \{[^}]*flex: 1 0 auto;/);
+  const html = read("index.html");
+  assert.doesNotMatch(html, /site-unavailable|готовится к запуску/);
+  assert.match(read("app.js"), /showPlainStub\(\);/);
+});

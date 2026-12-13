@@ -82,7 +82,8 @@
         applySettings(res.data.settings || {});
         buildDays();
       } else if (res.data && res.data.code === "site_not_found") {
-        showUnavailable();
+        /* Нет сайта и черновик для постороннего — одно и то же сообщение. */
+        showPlainStub();
       }
       document.documentElement.setAttribute("data-config", "ready");
       return res.ok;
@@ -102,35 +103,6 @@
       stub.hidden = false;
     }
     document.title = "Такого сайта нет";
-  }
-
-  var UNAVAILABLE = {
-    draft: {
-      title: "Сайт готовится к запуску",
-      text: "Мы уже собираем услуги и расписание. Загляните чуть позже или позвоните нам."
-    },
-    notfound: {
-      title: "Такого сайта нет",
-      text: "Проверьте адрес: сайт открывается по ссылке вида /название-сервиса/. Например, /garant-avto/."
-    }
-  };
-
-  /* Сайт не найден, корень домена или черновик: вместо формы — заглушка.
-     Тексты для черновика и «нет такого адреса» намеренно разные, но оба
-     не раскрывают содержимое сайта. */
-  function showUnavailable(mode) {
-    var t = UNAVAILABLE[mode] || UNAVAILABLE.draft;
-    var box = $("site-unavailable");
-    if (box) box.hidden = false;
-    var title = $("site-unavailable-title");
-    if (title) title.textContent = t.title;
-    var text = $("site-unavailable-text");
-    if (text) text.textContent = t.text;
-    var form = $("booking-form");
-    if (form) form.hidden = true;
-    var days = $("days");
-    if (days) days.hidden = true;
-    document.title = t.title;
   }
 
   /* Ответы на запросы списка приходят в произвольном порядке: применяем
