@@ -26,13 +26,15 @@ window.GarantBackend = (function () {
     return String(data.message || data.error_description || data.msg || data.error || "");
   }
 
-  /* Один запрос к Supabase. Токен — сессия владельца или anon-ключ. */
+  /* Один запрос к Supabase. apikey — всегда публичный ключ проекта;
+     Authorization — только когда есть сессия владельца. */
   function req(path, opts) {
     var o = opts || {};
     if (!configured()) {
       return Promise.resolve({ ok: false, status: 0, data: { message: "backend_not_configured" } });
     }
-    var headers = { apikey: ANON, Authorization: "Bearer " + (o.token || ANON) };
+    var headers = { apikey: ANON };
+    if (o.token) headers.Authorization = "Bearer " + o.token;
     var body;
     if (o.json !== undefined) {
       headers["Content-Type"] = "application/json";

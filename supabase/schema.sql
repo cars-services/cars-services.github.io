@@ -50,6 +50,15 @@ create policy bookings_admin_delete on public.bookings
 
 -- Прямая запись в bookings запрещена: только через функции ниже.
 
+-- Права на таблицы: RLS фильтрует строки, но роль ещё должна иметь доступ
+-- к самой таблице. В новых проектах Supabase эти grant'ы не выдаются
+-- автоматически, поэтому выписываем их явно.
+grant usage on schema public to anon, authenticated;
+grant select on public.settings to anon, authenticated;
+grant update on public.settings to authenticated;
+grant select, delete on public.bookings to authenticated;
+-- insert в bookings не выдаём: заявки создаёт только create_booking.
+
 -- ---------- Функции ----------
 -- Кто угодно: список занятых дней (без телефонов и причин).
 create or replace function public.public_taken_days()
