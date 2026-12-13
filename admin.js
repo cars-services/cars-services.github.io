@@ -615,7 +615,7 @@
         });
         actions.appendChild(pubBtn);
 
-        if (site.slug !== Backend.defaultSlug) {
+        {
           var delBtn = el("button", "btn btn-ghost btn-sm", "Удалить");
           delBtn.type = "button";
           delBtn.addEventListener("click", function () {

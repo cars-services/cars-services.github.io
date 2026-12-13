@@ -42,7 +42,7 @@ const master = () => login(mock.adminEmail, mock.adminPassword);
 
 const clientId = (tag) => ("client-" + tag).padEnd(24, "x");
 
-test("основной сайт отдаётся по slug и публичен", async () => {
+test("сайт отдаётся по своему slug и публичен", async () => {
   const res = await call("/rest/v1/rpc/site_config", { body: { p_slug: "garant-avto" } });
   assert.equal(res.status, 200);
   const row = res.data;
@@ -210,4 +210,21 @@ test("неизвестный путь отдаёт 404.html — по нему и
   assert.equal(res.status, 200);
   const html = await res.text();
   assert.match(html, /<base href="\/">/);
+});
+
+test("мастер удаляет любой сайт, включая garant-avto", async () => {
+  const token = await master();
+  const created = await call("/rest/v1/rpc/admin_create_site", {
+    token, body: { p_slug: "temp-any", p_data: {}, p_published: true }
+  });
+  assert.equal(created.status, 200);
+
+  for (const slug of ["temp-any", "garant-avto"]) {
+    const del = await call("/rest/v1/rpc/admin_delete_site", { token, body: { p_slug: slug } });
+    assert.equal(del.status, 200, "удаление " + slug);
+    assert.equal(del.data, true);
+
+    const after = await call("/rest/v1/rpc/site_config", { body: { p_slug: slug } });
+    assert.equal(after.data, null, slug + " больше не отдаётся");
+  }
 });

@@ -41,7 +41,7 @@
   }
 
   function done(slug) {
-    var siteLink = slug === Backend.defaultSlug ? "/" : "/" + slug + "/";
+    var siteLink = "/" + slug + "/";
     $("claim-open-admin").href = "/admin.html?s=" + encodeURIComponent(slug);
     $("claim-open-site").href = siteLink;
     $("claim-done-text").textContent = "Готово: сайт " + siteLink + " теперь ваш. Заявки, услуги и тексты — в панели.";

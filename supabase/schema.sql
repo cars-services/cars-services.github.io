@@ -19,17 +19,20 @@ create table if not exists public.tenants (
   updated_at timestamptz not null default now()
 );
 
--- Перенос старой установки: единственная строка settings становится сайтом
--- garant-avto. Если сайт уже есть, данные не трогаем.
+-- Перенос старой установки: одна строка settings становится сайтом.
+-- Сид срабатывает только пока жива старая таблица, поэтому удалённый
+-- сайт повторным запуском схемы не воскресает.
 do $$
-declare src jsonb := '{}'::jsonb;
+declare src jsonb;
 begin
   if to_regclass('public.settings') is not null then
-    select coalesce(data, '{}'::jsonb) into src from public.settings where id = 1;
+    select data into src from public.settings where id = 1;
+    if src is not null then
+      insert into public.tenants (slug, published, data)
+      values ('garant-avto', true, src)
+      on conflict (slug) do nothing;
+    end if;
   end if;
-  insert into public.tenants (slug, published, data)
-  values ('garant-avto', true, coalesce(src, '{}'::jsonb))
-  on conflict (slug) do nothing;
 end $$;
 
 -- ---------- Люди ----------
@@ -82,11 +85,12 @@ create table if not exists public.bookings (
 );
 
 -- Миграция: заявки привязываем к сайту, уникальность дня становится
--- «один день на сайт», а не на всю базу.
+-- «один день на сайт», а не на всю базу. В старой установке сайт был один,
+-- поэтому берём единственный существующий.
 alter table public.bookings add column if not exists tenant_id uuid;
 
 update public.bookings b
-set tenant_id = (select t.id from public.tenants t where t.slug = 'garant-avto')
+set tenant_id = (select t.id from public.tenants t order by t.created_at limit 1)
 where b.tenant_id is null;
 
 alter table public.bookings alter column tenant_id set not null;
@@ -379,9 +383,7 @@ begin
   if not public.is_master() then
     raise exception 'forbidden';
   end if;
-  if lower(coalesce(p_slug, '')) = 'garant-avto' then
-    raise exception 'cannot_delete_primary';
-  end if;
+  /* Основного сайта нет: мастер удаляет любой, заявки уходят каскадом. */
   delete from public.tenants where slug = lower(coalesce(p_slug, ''));
   get diagnostics removed = row_count;
   return removed > 0;

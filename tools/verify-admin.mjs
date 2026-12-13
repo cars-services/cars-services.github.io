@@ -235,7 +235,7 @@ async function main() {
       return { visible: !out.hidden, text: (out.textContent || '').slice(0, 120) };
     })()`);
 
-    /* Черновик можно удалить, основной сайт — нет */
+    /* Черновик удаляется; кнопка есть у каждого сайта */
     out.draftDelete = await evalJS(`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const rows = () => Array.from(document.querySelectorAll('#sites-list .site-row'));
@@ -253,6 +253,8 @@ async function main() {
       const primaryHasDelete = primary
         ? Array.from(primary.querySelectorAll('.site-row-actions button')).some((b) => b.textContent.trim() === 'Удалить')
         : null;
+      const allRowsDeletable = rows().every((r) =>
+        Array.from(r.querySelectorAll('.site-row-actions button')).some((b) => b.textContent.trim() === 'Удалить'));
       window.confirm = () => true;
       if (del) del.click();
       await sleep(1200);
@@ -267,7 +269,7 @@ async function main() {
         before, after,
         removed: after === before - 1,
         tempGone: !left.some((u) => u === '/temp-draft/'),
-        primaryHasDelete,
+        primaryHasDelete, allRowsDeletable,
         current: sel.value
       };
     })()`);

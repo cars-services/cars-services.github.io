@@ -10,7 +10,6 @@ window.GarantBackend = (function () {
   var cfg = window.GARANT_BACKEND || {};
   var BASE = String(cfg.url || "").replace(/\/+$/, "");
   var ANON = String(cfg.anonKey || "");
-  var DEFAULT_SLUG = String(cfg.defaultSlug || "garant-avto");
   var SESSION_KEY = "garant:session";
   var WEEKDAYS = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
   var MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
@@ -37,7 +36,8 @@ window.GarantBackend = (function () {
        Сайт открывается только по /<slug>/ (см. 404.html). */
     if (!parts.length) return "";
     var last = parts[parts.length - 1];
-    if (/\.(html?|css|js|png|jpe?g|webp|svg|ico|json|webmanifest|txt)$/i.test(last)) return DEFAULT_SLUG;
+    /* Файл вместо адреса сайта: сайт не угадываем, показываем заглушку. */
+    if (/\.(html?|css|js|png|jpe?g|webp|svg|ico|json|webmanifest|txt)$/i.test(last)) return "";
     return decodeURIComponent(last).toLowerCase();
   }
 
@@ -172,7 +172,6 @@ window.GarantBackend = (function () {
     invite_invalid: "Ссылка-приглашение недействительна или уже использована.",
     user_not_found: "Пользователя с таким email нет. Сначала создайте его в Supabase.",
     email_mismatch: "Назначить мастером можно только себя.",
-    cannot_delete_primary: "Основной сайт удалить нельзя.",
     network: "Нет связи с сервером. Проверьте интернет."
   };
 
@@ -529,7 +528,6 @@ window.GarantBackend = (function () {
   return {
     configured: configured,
     url: BASE,
-    defaultSlug: DEFAULT_SLUG,
     slug: slug,
     config: config,
     createBooking: createBooking,

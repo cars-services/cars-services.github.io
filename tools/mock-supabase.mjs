@@ -379,7 +379,6 @@ export async function startMock(options = {}) {
         if (!isMaster(owner)) return json(res, 403, { code: "not_master", message: "not_master" });
         const body = await bodyOf();
         const slug = String(body.p_slug || "");
-        if (slug === DEFAULT_SLUG) return json(res, 400, { code: "site_is_default", message: "site_is_default" });
         if (!state.tenants.has(slug)) return json(res, 404, { code: "site_not_found", message: "unknown_site" });
         state.tenants.delete(slug);
         state.members.delete(slug);
@@ -544,7 +543,6 @@ export async function startMock(options = {}) {
   return {
     base,
     state,
-    defaultSlug: DEFAULT_SLUG,
     adminEmail,
     adminPassword,
     async reset(body) {
