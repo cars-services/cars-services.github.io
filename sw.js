@@ -3,7 +3,7 @@
    (/garant-avto/, /go-serves/, ...), поэтому закэшированная страница легко
    показала бы чужой автосервис. Запросы к Supabase тоже не кэшируем:
    заявки и данные сайта должны быть свежими. */
-const CACHE = "garant-shell-v11";
+const CACHE = "garant-shell-v12";
 
 const PRECACHE = [
   "/styles.css",
@@ -60,6 +60,23 @@ self.addEventListener("fetch", (event) => {
     url.pathname.endsWith("/claim.js")
   ) {
     event.respondWith(fetch(req));
+    return;
+  }
+
+  /* Код и стили — сначала сеть: иначе после правки браузер покажет старый
+     стиль и на секунду отрисует чужой сайт. Кэш остаётся запасным. */
+  if (/\.(css|js)$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
     return;
   }
 

@@ -33,3 +33,18 @@ test("заголовок вкладки ставится только после
   assert.match(app, /loaded = true;\s*\n\s*applySettings/);
   assert.equal((app.match(/if \(loaded\) document\.title/g) || []).length, 2);
 });
+
+test("критический стиль вшит в HTML и не зависит от кэша styles.css", () => {
+  for (const page of ["index.html", "404.html"]) {
+    const html = read(page);
+    assert.match(html, /<style>[\s\S]*html:not\(\[data-config="ready"\]\) body > :not\(script\):not\(#stub-page\)[\s\S]*<\/style>/, page);
+  }
+});
+
+test("стили и скрипты запрошены с версией — старый кэш их не подменит", () => {
+  const html = read("404.html");
+  assert.match(html, /\/styles\.css\?v=\d+/);
+  assert.match(html, /\/backend-config\.js\?v=\d+/);
+  assert.match(html, /\/backend\.js\?v=\d+/);
+  assert.match(html, /\/app\.js\?v=\d+/);
+});
