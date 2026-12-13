@@ -1,4 +1,4 @@
-/* Гарант авто — app-shell PWA: экраны, запись, настройки с сервера. */
+/* Сайт автосервиса — app-shell PWA: экраны, запись, настройки с сервера. */
 (function () {
   "use strict";
 
@@ -6,24 +6,19 @@
   var LEGACY_KEYS = ["garant:bookings", "avtomasterskaya:bookings", "garant:settings", "garant:pass"];
 
   /* ---------- Дефолты (совпадают с разметкой) ---------- */
+  /* Нейтральный каркас: ни названия, ни телефона, ни услуг. Всё, что
+     видит посетитель, приходит из данных сайта в базе. */
   var DEFAULTS = {
-    name: "Гарант авто",
-    tagline: "Ремонт и обслуживание автомобилей",
-    phone: "+7 (495) 857-01-21",
-    address: "Москва, улица Адмирала Корнилова, вл1а ст5",
-    hours: "Ежедневно 9:00–20:00",
-    telegram: "https://t.me/+79686073131",
-    gis: "https://2gis.com/firm/70000001048812984",
+    name: "Автосервис",
+    tagline: "",
+    phone: "",
+    address: "",
+    hours: "",
+    telegram: "",
+    gis: "",
     accent: "#ff5a1f",
-    hero: "assets/photos/hero-workshop.jpg",
-    services: [
-      { id: "s1", name: "Компьютерная диагностика", desc: "Причина неисправности и смета ремонта.", price: "от 1 500 ₽", photo: "assets/photos/srv-diagnostic.jpg" },
-      { id: "s2", name: "Техническое обслуживание", desc: "Масло, фильтры и технические жидкости.", price: "от 800 ₽", photo: "assets/photos/srv-oil.jpg" },
-      { id: "s3", name: "Ремонт ходовой и подвески", desc: "Амортизаторы, рычаги, стойки, подшипники.", price: "от 2 500 ₽", photo: "assets/photos/srv-suspension.jpg" },
-      { id: "s4", name: "Развал-схождение", desc: "Углы установки колёс на стенде.", price: "от 2 000 ₽", photo: "assets/photos/srv-alignment.jpg" },
-      { id: "s5", name: "Ремонт АКПП и МКПП", desc: "Диагностика и ремонт АКПП и МКПП.", price: "от 15 000 ₽", photo: "assets/photos/srv-gearbox.jpg" },
-      { id: "s6", name: "Кузовной ремонт", desc: "Геометрия, покраска, устранение вмятин.", price: "от 8 000 ₽", photo: "assets/photos/srv-body.jpg" }
-    ]
+    hero: "",
+    services: []
   };
 
   var SCREENS = ["zapis", "uslugi", "kontakty", "zapisi"];
@@ -35,7 +30,9 @@
   };
 
   function $(id) { return document.getElementById(id); }
-  function setText(id, text) { var el = $(id); if (el) el.textContent = text; }
+  function setText(id, text) { var el = $(id); if (el) el.textContent = text || ""; }
+  /* Поле без данных не показываем: пустые строки и иконки хуже, чем их нет. */
+  function toggle(id, on) { var el = $(id); if (el) el.hidden = !on; }
   function setHref(id, href) { var el = $(id); if (el) el.setAttribute("href", href); }
 
   /* ---------- Состояние с сервера ---------- */
@@ -200,7 +197,7 @@
   SCREENS.forEach(function (name) { screens[name] = $("screen-" + name); });
   var brand = DEFAULTS.name;
   /* Пока данные сайта не пришли, заголовок вкладки не трогаем: иначе на
-     чужом адресе мелькнёт «Гарант авто». */
+     чужом адресе мелькнёт чужой бренд. */
   var loaded = false;
 
   function currentScreenName() {
@@ -419,11 +416,22 @@
     applyAccent(accent);
     applyBrandName(name);
 
+    var hasPhone = !!phone;
+    var hasAddress = !!address;
+    var hasHours = !!hours;
+
     setText("hero-tagline", tagline);
+    toggle("hero-tagline", !!tagline);
+    setText("footer-tagline", tagline);
+    toggle("footer-tagline", !!tagline);
     setText("footer-copyright-name", name);
 
     var heroImg = $("hero-photo");
-    if (heroImg && hero) heroImg.src = hero;
+    if (heroImg) {
+      if (hero) heroImg.src = hero;
+      else heroImg.removeAttribute("src");
+    }
+    toggle("hero-media", !!hero);
 
     setText("hero-address", address);
     setText("hero-hours", hours);
@@ -433,7 +441,17 @@
     setText("footer-address", address);
     setText("footer-hours", hours);
     setText("footer-phone", phone);
-    applyOpenStatus(hours);
+    toggle("hero-address-fact", hasAddress);
+    toggle("hero-hours-fact", hasHours);
+    toggle("contact-call-btn", hasPhone);
+    toggle("contact-gis", hasAddress || !!gis);
+    toggle("contact-hours-row", hasHours);
+    toggle("footer-address", hasAddress);
+    toggle("footer-hours", hasHours);
+    toggle("footer-phone", hasPhone);
+    toggle("header-phone", hasPhone);
+    toggle("open-status", hasHours);
+    if (hasHours) applyOpenStatus(hours);
 
     var tel = telHref(phone);
     setHref("header-phone", tel);
@@ -469,6 +487,8 @@
     var services = Array.isArray(s.services) ? s.services : DEFAULTS.services;
     renderServices(services);
     renderReasonOptions(services);
+    toggle("services-grid", services.length > 0);
+    toggle("services-note", services.length > 0);
     if (loaded) document.title = SCREEN_TITLES[currentScreenName()] + " · " + brand;
   }
 

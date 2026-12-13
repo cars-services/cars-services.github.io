@@ -48,3 +48,19 @@ test("стили и скрипты запрошены с версией — ст
   assert.match(html, /\/backend\.js\?v=\d+/);
   assert.match(html, /\/app\.js\?v=\d+/);
 });
+
+test("в шаблоне нет данных ни одного сайта", () => {
+  for (const page of ["index.html", "404.html"]) {
+    const html = read(page);
+    assert.doesNotMatch(html, /Гарант|857-01-21|Адмирала Корнилова|2gis\.com\/firm/, page);
+    assert.doesNotMatch(html, /<option>Компьютерная диагностика/, page + ": услуги в форме");
+  }
+});
+
+test("умолчания в скрипте пустые — сайт рисуется только из данных", () => {
+  const app = read("app.js");
+  assert.match(app, /name: "Автосервис"/);
+  assert.match(app, /phone: ""/);
+  assert.match(app, /services: \[\]/);
+  assert.doesNotMatch(app, /Гарант|857-01-21|Адмирала Корнилова/);
+});

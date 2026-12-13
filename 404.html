@@ -26,7 +26,7 @@
 
   <!-- Критический стиль: работает, даже если styles.css пришёл из старого
        кэша. Пока данных сайта нет, шаблон не показываем, иначе на чужом
-       адресе мелькает «Гарант авто». -->
+       адресе мелькает чужой бренд. -->
   <style>
     html:not([data-config="ready"]) body > :not(script):not(#stub-page) {
       visibility: hidden;
@@ -59,9 +59,9 @@
   <div class="app">
     <header class="app-bar">
       <div class="app-bar-inner">
-        <a class="brand" href="#zapis" data-nav="zapis" aria-label="Гарант авто, на главную">
+        <a class="brand" href="#zapis" data-nav="zapis" aria-label="На главную">
           <span class="brand-mark" aria-hidden="true"><svg><use href="#i-shield"/></svg></span>
-          <span class="brand-name">Гарант <span>авто</span></span>
+          <span class="brand-name"></span>
         </a>
 
         <nav class="app-nav" aria-label="Разделы">
@@ -78,12 +78,12 @@
           </button>
           <span class="status" id="open-status" title="Часы работы">
             <span class="status-dot" aria-hidden="true"></span>
-            <span id="open-status-text">Ежедневно 9:00–20:00</span>
+            <span id="open-status-text"></span>
           </span>
           <span class="status status-offline" id="offline-chip" hidden>
             <svg aria-hidden="true"><use href="#i-offline"/></svg><span>Офлайн</span>
           </span>
-          <a class="btn btn-primary btn-sm call-btn" id="header-phone" href="tel:+74958570121" aria-label="Позвонить">
+          <a class="btn btn-primary btn-sm call-btn" id="header-phone" aria-label="Позвонить" hidden>
             <svg aria-hidden="true"><use href="#i-phone"/></svg><span class="call-btn-label">Позвонить</span>
           </a>
         </div>
@@ -95,21 +95,21 @@
       <section class="screen" id="screen-zapis" aria-label="Запись" tabindex="-1">
         <div class="zapis-layout">
           <article class="hero-card">
-            <div class="hero-media">
-              <img id="hero-photo" src="/assets/photos/hero-workshop.jpg" alt="Мастерская Гарант авто" width="1200" height="800" fetchpriority="high" decoding="async">
+            <div class="hero-media" id="hero-media" hidden>
+              <img id="hero-photo" alt="" width="1200" height="800" fetchpriority="high" decoding="async">
             </div>
             <div class="hero-body">
-              <p class="eyebrow">Автосервис · Москва</p>
+              <p class="eyebrow">Автосервис</p>
               <h1 id="hero-title">Запишитесь на <span class="t-accent">ремонт</span></h1>
-              <p class="hero-tagline" id="hero-tagline">Ремонт и обслуживание автомобилей</p>
+              <p class="hero-tagline" id="hero-tagline"></p>
               <div class="facts">
-                <span class="fact">
+                <span class="fact" id="hero-address-fact" hidden>
                   <svg aria-hidden="true"><use href="#i-pin"/></svg>
-                  <span id="hero-address">Москва, улица Адмирала Корнилова, вл1а ст5</span>
+                  <span id="hero-address"></span>
                 </span>
-                <span class="fact">
+                <span class="fact" id="hero-hours-fact" hidden>
                   <svg aria-hidden="true"><use href="#i-clock"/></svg>
-                  <span id="hero-hours">Ежедневно 9:00–20:00</span>
+                  <span id="hero-hours"></span>
                 </span>
               </div>
             </div>
@@ -142,13 +142,6 @@
                 <label class="field-label" for="reason">Причина записи <span class="req">*</span></label>
                 <select class="input" id="reason" aria-describedby="reason-error">
                   <option value="" selected disabled>Выберите услугу</option>
-                  <option>Компьютерная диагностика</option>
-                  <option>Техническое обслуживание</option>
-                  <option>Ремонт ходовой и подвески</option>
-                  <option>Развал-схождение</option>
-                  <option>Ремонт АКПП и МКПП</option>
-                  <option>Кузовной ремонт</option>
-                  <option>Другое</option>
                 </select>
                 <p class="field-error" id="reason-error" role="alert" hidden>Выберите причину.</p>
               </div>
@@ -181,7 +174,7 @@
 
         <ul class="services" id="services-grid"></ul>
 
-        <p class="note">Цены ориентировочные. Точную смету согласуем до начала работ.</p>
+        <p class="note" id="services-note" hidden>Цены ориентировочные. Точную смету согласуем до начала работ.</p>
       </section>
 
       <!-- ЭКРАН: Контакты -->
@@ -192,29 +185,29 @@
         </header>
 
         <div class="contact-list">
-          <a class="contact-row" id="contact-call-btn" href="tel:+74958570121">
+          <a class="contact-row" id="contact-call-btn" hidden>
             <span class="contact-ico" aria-hidden="true"><svg><use href="#i-phone"/></svg></span>
             <span class="contact-main">
               <span class="contact-label">Телефон</span>
-              <span class="contact-value" id="contact-phone">+7 (495) 857-01-21</span>
+              <span class="contact-value" id="contact-phone"></span>
             </span>
             <svg class="contact-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
           </a>
 
-          <a class="contact-row" id="contact-gis" href="https://2gis.com/firm/70000001048812984" target="_blank" rel="noopener noreferrer">
+          <a class="contact-row" id="contact-gis" hidden>
             <span class="contact-ico" aria-hidden="true"><svg><use href="#i-pin"/></svg></span>
             <span class="contact-main">
               <span class="contact-label">Адрес</span>
-              <span class="contact-value" id="contact-address">Москва, улица Адмирала Корнилова, вл1а ст5</span>
+              <span class="contact-value" id="contact-address"></span>
             </span>
             <svg class="contact-arrow" aria-hidden="true"><use href="#i-ext"/></svg>
           </a>
 
-          <div class="contact-row">
+          <div class="contact-row" id="contact-hours-row" hidden>
             <span class="contact-ico" aria-hidden="true"><svg><use href="#i-clock"/></svg></span>
             <span class="contact-main">
               <span class="contact-label">Часы работы</span>
-              <span class="contact-value" id="contact-hours">Ежедневно 9:00–20:00</span>
+              <span class="contact-value" id="contact-hours"></span>
             </span>
           </div>
 
@@ -253,8 +246,8 @@
     <footer class="site-footer">
       <div class="footer-inner">
         <div class="footer-brand">
-          <span class="brand-name">Гарант <span>авто</span></span>
-          <p>Ремонт и обслуживание автомобилей в Москве.</p>
+          <span class="brand-name"></span>
+          <p id="footer-tagline"></p>
         </div>
         <div class="footer-col">
           <h2>Разделы</h2>
@@ -264,13 +257,13 @@
         </div>
         <div class="footer-col footer-col-contact">
           <h2>Связаться</h2>
-          <a id="footer-phone" href="tel:+74958570121">+7 (495) 857-01-21</a>
-          <span id="footer-address">Москва, улица Адмирала Корнилова, вл1а ст5</span>
-          <span id="footer-hours">Ежедневно 9:00–20:00</span>
+          <a id="footer-phone" hidden></a>
+          <span id="footer-address" hidden></span>
+          <span id="footer-hours" hidden></span>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>© <span id="footer-copyright-name">Гарант авто</span></p>
+        <p>© <span id="footer-copyright-name"></span></p>
         <a class="owner-link" href="admin.html">Для владельца</a>
         <p class="footer-credits">Фото: Shixart1985 (CC BY 2.0), Mike Peel (CC BY-SA 4.0), Wikimedia Commons</p>
       </div>

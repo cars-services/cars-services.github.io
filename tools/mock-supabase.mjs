@@ -17,6 +17,25 @@ export const ADMIN_EMAIL = "owner@example.com";
 export const ADMIN_PASSWORD = "verify-pass-12345";
 export const DEFAULT_SLUG = "garant-avto";
 
+/* Данные тестового сайта. В шаблоне страницы их нет: всё, что видит
+   посетитель, приходит из базы. */
+const SITE_DATA = {
+  name: "Тест-сервис",
+  tagline: "Ремонт и обслуживание автомобилей",
+  phone: "+7 (900) 000-00-00",
+  address: "Москва, Тестовая улица, 1",
+  hours: "Ежедневно 9:00–20:00",
+  telegram: "",
+  gis: "",
+  accent: "#ff5a1f",
+  hero: "/assets/photos/hero-workshop.jpg",
+  services: [
+    { id: "s1", name: "Диагностика", desc: "Поиск неисправности и смета.", price: "от 1 500 ₽", photo: "/assets/photos/srv-diagnostic.jpg" },
+    { id: "s2", name: "Замена масла", desc: "Масло, фильтры, жидкости.", price: "от 800 ₽", photo: "/assets/photos/srv-oil.jpg" },
+    { id: "s3", name: "Ходовая часть", desc: "Подвеска, стойки, рычаги.", price: "от 2 500 ₽", photo: "/assets/photos/srv-suspension.jpg" }
+  ]
+};
+
 const MIME = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
@@ -31,7 +50,7 @@ const DAY = 86400000;
 
 function createState(adminEmail, adminPassword) {
   const tenants = new Map();
-  tenants.set(DEFAULT_SLUG, { slug: DEFAULT_SLUG, published: true, data: {}, created_at: new Date().toISOString() });
+  tenants.set(DEFAULT_SLUG, { slug: DEFAULT_SLUG, published: true, data: structuredClone(SITE_DATA), created_at: new Date().toISOString() });
 
   return {
     tenants,
