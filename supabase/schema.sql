@@ -43,6 +43,15 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.account_blocks (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.account_blocks enable row level security;
+revoke all on table public.account_blocks from anon, authenticated;
+
+
 create or replace function public.is_master()
 returns boolean
 language sql
@@ -71,6 +80,9 @@ as $$
   select exists (
     select 1 from public.tenant_members m
     where m.tenant_id = p_tenant and m.user_id = auth.uid()
+  )
+  and not exists (
+    select 1 from public.account_blocks b where b.user_id = auth.uid()
   )
 $$;
 
@@ -267,6 +279,12 @@ declare
 begin
   if auth.uid() is null then
     raise exception 'auth_required';
+  end if;
+
+  /* Заблокированный аккаунт не получает ни одного сайта в панели. */
+  if not public.is_master()
+     and exists (select 1 from public.account_blocks b where b.user_id = auth.uid()) then
+    return '[]'::jsonb;
   end if;
 
   if public.is_master() then
@@ -639,6 +657,10 @@ revoke all on function public.admin_remove_member(text, text) from public;
 revoke all on function public.admin_bookings(text) from public;
 revoke all on function public.admin_delete_booking(uuid) from public;
 revoke all on function public.grant_master(text) from public;
+revoke all on function public.master_accounts() from public;
+revoke all on function public.master_block_account(text, boolean) from public;
+revoke all on function public.master_revoke_site_access(text, text) from public;
+revoke all on function public.master_delete_account(text) from public;
 
 grant execute on function public.site_config(text) to anon, authenticated;
 grant execute on function public.create_booking(text, date, text, text, text) to anon, authenticated;
@@ -657,6 +679,161 @@ grant execute on function public.admin_remove_member(text, text) to authenticate
 grant execute on function public.admin_bookings(text) to authenticated;
 grant execute on function public.admin_delete_booking(uuid) to authenticated;
 grant execute on function public.grant_master(text) to authenticated;
+grant execute on function public.master_accounts() to authenticated;
+grant execute on function public.master_block_account(text, boolean) to authenticated;
+grant execute on function public.master_revoke_site_access(text, text) to authenticated;
+grant execute on function public.master_delete_account(text) to authenticated;
+
+-- ---------- Аккаунты: блокировка, отзыв доступа, удаление ----------
+-- Управлять может только главный админ (is_master). Свою учётку и других
+-- мастеров трогать нельзя: платформа не остаётся без владельца.
+create or replace function public.master_accounts()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  result jsonb;
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'email', coalesce(u.email, ''),
+    'userId', u.id,
+    'master', coalesce(p.is_master, false),
+    'blocked', (b.user_id is not null),
+    'lastSignIn', u.last_sign_in_at,
+    'sites', coalesce((
+      select jsonb_agg(t.slug order by t.slug)
+      from public.tenant_members m
+      join public.tenants t on t.id = m.tenant_id
+      where m.user_id = u.id
+    ), '[]'::jsonb)
+  ) order by coalesce(u.email, '')), '[]'::jsonb) into result
+  from auth.users u
+  left join public.profiles p on p.user_id = u.id
+  left join public.account_blocks b on b.user_id = u.id;
+
+  return result;
+end $$;
+
+create or replace function public.master_block_account(p_email text, p_blocked boolean default true)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  uid uuid;
+  target_master boolean;
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+
+  select u.id, coalesce(p.is_master, false)
+    into uid, target_master
+  from auth.users u
+  left join public.profiles p on p.user_id = u.id
+  where lower(u.email) = lower(trim(coalesce(p_email, '')));
+
+  if uid is null then
+    raise exception 'user_not_found';
+  end if;
+  if uid = auth.uid() then
+    raise exception 'cannot_modify_self';
+  end if;
+  if target_master then
+    raise exception 'cannot_modify_master';
+  end if;
+
+  if coalesce(p_blocked, true) then
+    insert into public.account_blocks (user_id) values (uid)
+    on conflict (user_id) do nothing;
+  else
+    delete from public.account_blocks where user_id = uid;
+  end if;
+  return true;
+end $$;
+
+create or replace function public.master_revoke_site_access(p_email text, p_slug text default null)
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  uid uuid;
+  target_master boolean;
+  removed integer;
+  slug text := nullif(lower(trim(coalesce(p_slug, ''))), '');
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+
+  select u.id, coalesce(p.is_master, false)
+    into uid, target_master
+  from auth.users u
+  left join public.profiles p on p.user_id = u.id
+  where lower(u.email) = lower(trim(coalesce(p_email, '')));
+
+  if uid is null then
+    raise exception 'user_not_found';
+  end if;
+  if uid = auth.uid() or target_master then
+    raise exception 'cannot_modify_master';
+  end if;
+
+  delete from public.tenant_members m
+  using public.tenants t
+  where t.id = m.tenant_id
+    and m.user_id = uid
+    and (slug is null or t.slug = slug);
+  get diagnostics removed = row_count;
+  return removed;
+end $$;
+
+create or replace function public.master_delete_account(p_email text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  uid uuid;
+  target_master boolean;
+  removed integer;
+begin
+  if not public.is_master() then
+    raise exception 'forbidden';
+  end if;
+
+  select u.id, coalesce(p.is_master, false)
+    into uid, target_master
+  from auth.users u
+  left join public.profiles p on p.user_id = u.id
+  where lower(u.email) = lower(trim(coalesce(p_email, '')));
+
+  if uid is null then
+    raise exception 'user_not_found';
+  end if;
+  if uid = auth.uid() or target_master then
+    raise exception 'cannot_modify_master';
+  end if;
+
+  /* Профиль, участия и блокировка уходят каскадом. */
+  delete from auth.users where id = uid;
+  get diagnostics removed = row_count;
+  if removed = 0 then
+    raise exception 'delete_failed';
+  end if;
+  return true;
+end $$;
 
 -- ---------- Фото ----------
 -- Публичный bucket; путь объекта начинается со slug сайта: go-serves/hero.jpg.

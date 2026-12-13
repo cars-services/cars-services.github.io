@@ -228,3 +228,83 @@ test("мастер удаляет любой сайт, включая garant-avt
     assert.equal(after.data, null, slug + " больше не отдаётся");
   }
 });
+
+test("главный админ управляет аккаунтами: блокировка, отзыв доступа, удаление", async () => {
+  const masterToken = await master();
+  const email = "owner2@test.ru";
+  const password = "pass-123456";
+
+  const sign = await call("/auth/v1/signup", { body: { email, password } });
+  assert.equal(sign.status, 200, "вторая учётка создана");
+  const ownerToken = sign.data.access_token;
+
+  /* Свой сайт: предыдущие тесты удалили демо-адрес. */
+  const slug = "acc-site";
+  const site = await call("/rest/v1/rpc/admin_create_site", {
+    token: masterToken,
+    body: { p_slug: slug, p_data: { name: "Аккаунт-тест" }, p_published: true }
+  });
+  assert.equal(site.status, 200);
+
+  const bind = await call("/rest/v1/rpc/admin_bind_email", {
+    body: { p_slug: slug, p_email: email }, token: masterToken
+  });
+  assert.equal(bind.status, 200);
+
+  let list = await call("/rest/v1/rpc/master_accounts", { body: {}, token: masterToken });
+  assert.equal(list.status, 200);
+  assert.ok(Array.isArray(list.data));
+  let row = list.data.find((a) => a.email === email);
+  assert.ok(row, "аккаунт в списке");
+  assert.deepEqual(row.sites, [slug]);
+  assert.equal(row.blocked, false);
+  assert.equal(row.master, false);
+
+  /* Чужой владелец не управляет аккаунтами. */
+  const forbidden = await call("/rest/v1/rpc/master_accounts", { body: {}, token: ownerToken });
+  assert.equal(forbidden.status, 403);
+
+  /* Блокировка отбирает все сайты, но не удаляет аккаунт. */
+  const block = await call("/rest/v1/rpc/master_block_account", {
+    body: { p_email: email, p_blocked: true }, token: masterToken
+  });
+  assert.equal(block.status, 200);
+  let sites = await call("/rest/v1/rpc/my_sites", { body: {}, token: ownerToken });
+  assert.equal(sites.status, 200);
+  assert.deepEqual(sites.data, []);
+
+  /* Себя и мастера трогать нельзя. */
+  const self = await call("/rest/v1/rpc/master_block_account", {
+    body: { p_email: mock.adminEmail, p_blocked: true }, token: masterToken
+  });
+  assert.equal(self.status, 400);
+
+  const unblock = await call("/rest/v1/rpc/master_block_account", {
+    body: { p_email: email, p_blocked: false }, token: masterToken
+  });
+  assert.equal(unblock.status, 200);
+  sites = await call("/rest/v1/rpc/my_sites", { body: {}, token: ownerToken });
+  assert.equal(sites.data.length, 1, "доступ вернулся");
+
+  /* Отзыв доступа к одному сайту. */
+  const revoke = await call("/rest/v1/rpc/master_revoke_site_access", {
+    body: { p_email: email, p_slug: slug }, token: masterToken
+  });
+  assert.equal(revoke.status, 200);
+  assert.equal(revoke.data, 1, "снято одно участие");
+  list = await call("/rest/v1/rpc/master_accounts", { body: {}, token: masterToken });
+  row = list.data.find((a) => a.email === email);
+  assert.deepEqual(row.sites, []);
+
+  /* Удаление аккаунта: вход больше не работает. */
+  const del = await call("/rest/v1/rpc/master_delete_account", {
+    body: { p_email: email }, token: masterToken
+  });
+  assert.equal(del.status, 200);
+  const relogin = await call("/auth/v1/token?grant_type=password", { body: { email, password } });
+  assert.equal(relogin.status, 400, "удалённый не входит");
+  const gone = await call("/rest/v1/rpc/master_delete_account", {
+    body: { p_email: email }, token: masterToken
+  });
+  assert.equal(gone.status, 400, "повторное удаление — user_not_found");
+});

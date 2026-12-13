@@ -570,6 +570,8 @@
     $("invite-btn").disabled = !master;
     $("bind-btn").disabled = !master;
     $("bind-email").disabled = !master;
+    var accounts = $("accounts-box");
+    if (accounts) accounts.hidden = !master;
   }
 
   function renderSites() {
@@ -672,7 +674,7 @@
 
       if (!sitesList.length) {
         $("bookings-empty").hidden = false;
-        $("bookings-empty").textContent = "У вас пока нет сайта. Попросите доступ у владельца платформы.";
+        $("bookings-empty").textContent = "У вас пока нет доступа ни к одному сайту. Если доступ отключили, обратитесь к владельцу платформы.";
         activateTab("bookings");
       }
       return true;
@@ -720,6 +722,148 @@
     });
     loadBookings();
     loadMembers();
+    loadAccounts();
+  }
+
+  /* ---------- Главный админ: аккаунты платформы ---------- */
+  function accountError(res, fallback) {
+    var text = res && res.data && res.data.message ? res.data.message : fallback;
+    showError("accounts-error", text || "Не удалось выполнить действие.");
+  }
+
+  function loadAccounts() {
+    var box = $("accounts-box");
+    if (!box) return;
+    if (currentRole !== "master") { box.hidden = true; return; }
+    box.hidden = false;
+    Backend.admin.accounts().then(function (res) {
+      if (res.status === 401) { onUnauthorized(); return; }
+      if (!res.ok) { accountError(res, "Не удалось загрузить аккаунты."); return; }
+      showError("accounts-error", "");
+      renderAccounts(res.data.accounts || []);
+    }).catch(function () {
+      showError("accounts-error", offlineError());
+    });
+  }
+
+  function renderAccounts(list) {
+    var ul = $("accounts-list");
+    if (!ul) return;
+    ul.textContent = "";
+    if (!list.length) {
+      ul.appendChild(el("li", "member-empty", "Аккаунтов пока нет."));
+      return;
+    }
+    var me = Backend.auth.email();
+    list.forEach(function (acc) {
+      var mine = acc.master || acc.email === me;
+      var li = el("li", "account-row" + (acc.blocked ? " is-blocked" : ""));
+
+      var main = el("div", "account-main");
+      var title = el("div", "account-title");
+      title.appendChild(el("strong", "account-email", acc.email));
+      if (acc.email === me) title.appendChild(el("span", "site-badge", "это вы"));
+      if (acc.master) title.appendChild(el("span", "site-badge is-master", "главный админ"));
+      if (acc.blocked) title.appendChild(el("span", "site-badge is-blocked", "заблокирован"));
+      main.appendChild(title);
+
+      var sites = Array.isArray(acc.sites) ? acc.sites : [];
+      var meta = el("div", "account-sites");
+      if (!sites.length) {
+        meta.appendChild(el("span", "account-no-sites", "Нет доступа к сайтам"));
+      } else {
+        sites.forEach(function (slug) {
+          var chip = el("span", "account-site");
+          chip.appendChild(el("span", "", slug));
+          if (!mine) {
+            var x = el("button", "account-site-x", "×");
+            x.type = "button";
+            x.title = "Отозвать доступ к «" + slug + "»";
+            x.setAttribute("aria-label", x.title);
+            x.addEventListener("click", function () {
+              if (!confirm("Отозвать доступ к «" + slug + "» у " + acc.email + "?")) return;
+              x.disabled = true;
+              Backend.admin.revokeSiteAccess(acc.email, slug).then(function (res) {
+                if (res.status === 401) { onUnauthorized(); return; }
+                if (!res.ok) { x.disabled = false; accountError(res, "Не удалось отозвать доступ."); return; }
+                loadAccounts();
+                loadMembers();
+              }).catch(function () {
+                x.disabled = false;
+                showError("accounts-error", offlineError());
+              });
+            });
+            chip.appendChild(x);
+          }
+          meta.appendChild(chip);
+        });
+      }
+      main.appendChild(meta);
+      li.appendChild(main);
+
+      if (mine) { ul.appendChild(li); return; }
+
+      var actions = el("div", "account-actions");
+      var block = el("button", "btn btn-ghost btn-sm", acc.blocked ? "Включить доступ" : "Отключить доступ");
+      block.type = "button";
+      block.addEventListener("click", function () {
+        var question = acc.blocked
+          ? "Вернуть " + acc.email + " доступ к сайтам?"
+          : "Отключить " + acc.email + " от всех сайтов? Заявки и данные сохранятся.";
+        if (!confirm(question)) return;
+        block.disabled = true;
+        Backend.admin.blockAccount(acc.email, !acc.blocked).then(function (res) {
+          if (res.status === 401) { onUnauthorized(); return; }
+          if (!res.ok) { block.disabled = false; accountError(res, "Не удалось изменить доступ."); return; }
+          loadAccounts();
+          loadMembers();
+        }).catch(function () {
+          block.disabled = false;
+          showError("accounts-error", offlineError());
+        });
+      });
+      actions.appendChild(block);
+
+      if (sites.length) {
+        var all = el("button", "btn btn-ghost btn-sm", "Снять все доступы");
+        all.type = "button";
+        all.addEventListener("click", function () {
+          if (!confirm("Снять доступ ко всем сайтам у " + acc.email + "?")) return;
+          all.disabled = true;
+          Backend.admin.revokeSiteAccess(acc.email, null).then(function (res) {
+            if (res.status === 401) { onUnauthorized(); return; }
+            if (!res.ok) { all.disabled = false; accountError(res, "Не удалось отозвать доступы."); return; }
+            loadAccounts();
+            loadMembers();
+          }).catch(function () {
+            all.disabled = false;
+            showError("accounts-error", offlineError());
+          });
+        });
+        actions.appendChild(all);
+      }
+
+      var del = el("button", "btn btn-danger btn-sm", "Удалить");
+      del.type = "button";
+      del.addEventListener("click", function () {
+        if (!confirm("Удалить аккаунт " + acc.email + "? Доступ пропадёт сразу.")) return;
+        if (!confirm("Это необратимо: учётка и её доступы удаляются навсегда. Точно удалить?")) return;
+        del.disabled = true;
+        Backend.admin.deleteAccount(acc.email).then(function (res) {
+          if (res.status === 401) { onUnauthorized(); return; }
+          if (!res.ok) { del.disabled = false; accountError(res, "Не удалось удалить аккаунт."); return; }
+          loadAccounts();
+          loadMembers();
+        }).catch(function () {
+          del.disabled = false;
+          showError("accounts-error", offlineError());
+        });
+      });
+      actions.appendChild(del);
+
+      li.appendChild(actions);
+      ul.appendChild(li);
+    });
   }
 
   function togglePublished(slug, published) {
@@ -781,6 +925,11 @@
     btn.disabled = true;
     loadSites().then(function () { btn.disabled = false; });
   });
+
+  var accountsRefresh = $("accounts-refresh");
+  if (accountsRefresh) {
+    accountsRefresh.addEventListener("click", function () { loadAccounts(); });
+  }
 
   $("invite-btn").addEventListener("click", function () {
     if (!currentSlug) return;

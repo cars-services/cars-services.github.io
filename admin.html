@@ -233,6 +233,16 @@
         </form>
         <p class="form-error" id="access-error" role="alert" hidden></p>
         <ul class="members-list" id="members-list"></ul>
+
+        <div class="accounts-box" id="accounts-box" hidden>
+          <div class="accounts-head">
+            <h3 class="subhead">Аккаунты платформы</h3>
+            <button class="btn btn-ghost btn-sm" id="accounts-refresh" type="button">Обновить</button>
+          </div>
+          <p class="tab-note">Главный админ может закрыть аккаунту доступ ко всем сайтам, снять доступ к отдельному сайту или удалить учётку. Себя и других главных админов изменить нельзя.</p>
+          <p class="form-error" id="accounts-error" role="alert" hidden></p>
+          <ul class="accounts-list" id="accounts-list" aria-live="polite"></ul>
+        </div>
       </section>
 
       <section class="tab-panel" id="tab-access" role="tabpanel" aria-labelledby="tab-access" hidden>

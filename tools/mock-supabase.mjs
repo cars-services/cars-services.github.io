@@ -64,7 +64,8 @@ function createState(adminEmail, adminPassword, options) {
     uploads: new Map(),
     users: new Map([[adminEmail, adminPassword]]),
     sessions: new Map(),         // access_token -> email
-    refresh: new Map()           // refresh_token -> email
+    refresh: new Map(),          // refresh_token -> email
+    blocked: new Set()           // email'ы, которым закрыт доступ в панель
   };
 }
 
@@ -115,6 +116,8 @@ export async function startMock(options = {}) {
   const isMaster = (email) => email === adminEmail;
   const roleOf = (email, slug) => {
     if (isMaster(email)) return "master";
+    /* Заблокированный аккаунт теряет доступ ко всем сайтам. */
+    if (state.blocked.has(email)) return null;
     const set = state.members.get(slug);
     return set && set.has(email) ? "owner" : null;
   };
@@ -453,6 +456,71 @@ export async function startMock(options = {}) {
         const body = await bodyOf();
         const set = state.members.get(String(body.p_slug || ""));
         if (set) set.delete(String(body.p_email || "").trim().toLowerCase());
+        return json(res, 200, true);
+      }
+
+      if (rpc("master_accounts")) {
+        const viewer = requireUser();
+        if (!viewer) return;
+        if (!isMaster(viewer)) return json(res, 403, { code: "forbidden", message: "forbidden" });
+        const accounts = Array.from(state.users.keys()).sort().map((email) => ({
+          email,
+          userId: sha256(email).slice(0, 32),
+          master: isMaster(email),
+          blocked: state.blocked.has(email),
+          lastSignIn: null,
+          sites: Array.from(state.members.entries())
+            .filter(([, set]) => set.has(email))
+            .map(([slug]) => slug)
+            .sort()
+        }));
+        return json(res, 200, accounts);
+      }
+
+      if (rpc("master_block_account")) {
+        const viewer = requireUser();
+        if (!viewer) return;
+        if (!isMaster(viewer)) return json(res, 403, { code: "forbidden", message: "forbidden" });
+        const body = await bodyOf();
+        const email = String(body.p_email || "").trim().toLowerCase();
+        if (!state.users.has(email)) return json(res, 400, { code: "user_not_found", message: "user_not_found" });
+        if (email === viewer) return json(res, 400, { code: "cannot_modify_self", message: "cannot_modify_self" });
+        if (isMaster(email)) return json(res, 400, { code: "cannot_modify_master", message: "cannot_modify_master" });
+        if (body.p_blocked === false) state.blocked.delete(email);
+        else state.blocked.add(email);
+        return json(res, 200, true);
+      }
+
+      if (rpc("master_revoke_site_access")) {
+        const viewer = requireUser();
+        if (!viewer) return;
+        if (!isMaster(viewer)) return json(res, 403, { code: "forbidden", message: "forbidden" });
+        const body = await bodyOf();
+        const email = String(body.p_email || "").trim().toLowerCase();
+        if (!state.users.has(email)) return json(res, 400, { code: "user_not_found", message: "user_not_found" });
+        if (email === viewer || isMaster(email)) return json(res, 400, { code: "cannot_modify_master", message: "cannot_modify_master" });
+        const slug = String(body.p_slug || "").trim().toLowerCase();
+        let removed = 0;
+        for (const [site, set] of state.members.entries()) {
+          if (slug && site !== slug) continue;
+          if (set.delete(email)) removed += 1;
+        }
+        return json(res, 200, removed);
+      }
+
+      if (rpc("master_delete_account")) {
+        const viewer = requireUser();
+        if (!viewer) return;
+        if (!isMaster(viewer)) return json(res, 403, { code: "forbidden", message: "forbidden" });
+        const body = await bodyOf();
+        const email = String(body.p_email || "").trim().toLowerCase();
+        if (!state.users.has(email)) return json(res, 400, { code: "user_not_found", message: "user_not_found" });
+        if (email === viewer || isMaster(email)) return json(res, 400, { code: "cannot_modify_master", message: "cannot_modify_master" });
+        state.users.delete(email);
+        state.blocked.delete(email);
+        for (const set of state.members.values()) set.delete(email);
+        for (const [token, owner] of state.sessions.entries()) if (owner === email) state.sessions.delete(token);
+        for (const [token, owner] of state.refresh.entries()) if (owner === email) state.refresh.delete(token);
         return json(res, 200, true);
       }
 

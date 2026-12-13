@@ -172,6 +172,9 @@ window.GarantBackend = (function () {
     invite_invalid: "Ссылка-приглашение недействительна или уже использована.",
     user_not_found: "Пользователя с таким email нет. Сначала создайте его в Supabase.",
     email_mismatch: "Назначить мастером можно только себя.",
+    cannot_modify_self: "Нельзя изменить собственную учётку.",
+    cannot_modify_master: "Учётку главного администратора изменить нельзя.",
+    delete_failed: "Не удалось удалить аккаунт. Попробуйте ещё раз.",
     network: "Нет связи с сервером. Проверьте интернет."
   };
 
@@ -454,6 +457,35 @@ window.GarantBackend = (function () {
     });
   }
 
+  /* ---------- Главный админ: все аккаунты платформы ---------- */
+  function accounts() {
+    return rpc("master_accounts", {}, { auth: true }).then(function (res) {
+      if (!res.ok) return rpcError(res.data, "Не удалось загрузить аккаунты.");
+      return { ok: true, status: 200, data: { accounts: Array.isArray(res.data) ? res.data : [] } };
+    });
+  }
+
+  function blockAccount(email, blocked) {
+    return rpc("master_block_account", { p_email: email, p_blocked: !!blocked }, { auth: true }).then(function (res) {
+      if (!res.ok) return rpcError(res.data, blocked ? "Не удалось отключить доступ." : "Не удалось включить доступ.");
+      return { ok: true, status: 200, data: { blocked: !!blocked } };
+    });
+  }
+
+  function revokeSiteAccess(email, siteSlug) {
+    return rpc("master_revoke_site_access", { p_email: email, p_slug: siteSlug || null }, { auth: true }).then(function (res) {
+      if (!res.ok) return rpcError(res.data, "Не удалось отозвать доступ к сайту.");
+      return { ok: true, status: 200, data: { removed: Number(res.data) || 0 } };
+    });
+  }
+
+  function deleteAccount(email) {
+    return rpc("master_delete_account", { p_email: email }, { auth: true }).then(function (res) {
+      if (!res.ok) return rpcError(res.data, "Не удалось удалить аккаунт.");
+      return { ok: true, status: 200, data: { deleted: true } };
+    });
+  }
+
   /* Смена пароля: сначала проверяем текущий входом, потом меняем и
      разлогиниваем остальные сессии (scope=global). */
   function changePassword(current, next, email) {
@@ -555,6 +587,10 @@ window.GarantBackend = (function () {
       invite: invite,
       claim: claim,
       bindEmail: bindEmail,
+      accounts: accounts,
+      blockAccount: blockAccount,
+      revokeSiteAccess: revokeSiteAccess,
+      deleteAccount: deleteAccount,
       members: members,
       removeMember: removeMember,
       uploadPhoto: uploadPhoto

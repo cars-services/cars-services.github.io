@@ -419,3 +419,54 @@ input[type="file"].input::file-selector-button {
   font-size: 14px;
 }
 .member-empty { padding: 10px 0; font-size: 13.5px; color: var(--muted); }
+
+/* Аккаунты платформы (только главный админ) */
+.accounts-box { margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+.accounts-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.accounts-head .subhead { margin: 0; }
+.accounts-head + .tab-note { margin-top: 8px; }
+.accounts-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.account-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.account-row.is-blocked { opacity: 0.72; border-style: dashed; }
+.account-main { display: grid; gap: 6px; min-width: 0; flex: 1 1 240px; }
+.account-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.account-email { font-size: 14.5px; overflow-wrap: anywhere; }
+.site-badge.is-master { color: #0a0a0c; background: var(--accent); }
+.site-badge.is-blocked { color: #ffb4b4; background: rgba(255, 90, 90, 0.16); }
+.account-sites { display: flex; flex-wrap: wrap; gap: 6px; }
+.account-site {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.account-site-x {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.account-site-x:hover { color: #fff; background: rgba(255, 90, 90, 0.25); }
+.account-no-sites { font-size: 12.5px; color: var(--muted); }
+.account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-danger { background: rgba(255, 90, 90, 0.14); color: #ffb4b4; border-color: rgba(255, 90, 90, 0.35); }
+.btn-danger:hover { background: rgba(255, 90, 90, 0.22); color: #fff; }

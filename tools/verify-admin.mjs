@@ -316,8 +316,9 @@ async function main() {
     await sleep(400);
     out.draftHidden = await evalJS(`({
       title: document.title,
-      formHidden: document.getElementById('booking-form').hidden,
-      notice: (document.getElementById('site-unavailable').textContent || '').trim().slice(0, 80)
+      stubVisible: !document.getElementById('stub-page').hidden,
+      appHidden: document.querySelector('.app').hidden,
+      text: document.getElementById('stub-page').innerText.trim()
     })`);
 
     /* Приглашение: владелец регистрируется по ссылке и попадает в свою панель */
@@ -357,6 +358,7 @@ async function main() {
       session: localStorage.getItem('garant:session') ? 'yes' : 'no',
       sites: Array.from(document.getElementById('site-select').options).map((o) => o.value),
       sitesTabHidden: document.getElementById('tab-btn-sites').hidden,
+      accountsHidden: document.getElementById('accounts-box').hidden,
       inviteDisabled: document.getElementById('invite-btn').disabled,
       publishVisible: !document.getElementById('publish-btn').hidden
     })`);
@@ -388,6 +390,61 @@ async function main() {
         : null;
       const status = document.getElementById('password-status');
       return { authenticated: !!(me && me.email), status: status ? status.textContent.trim() : null };
+    })()`);
+
+    /* Аккаунты платформы: список, блокировка, отзыв доступа, удаление */
+    out.accounts = await evalJS(`(async () => {
+      const email = 'acc-test@example.com';
+      const sign = await fetch('/auth/v1/signup', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: 'acc-test-pass' })
+      });
+      const bind = await GarantBackend.admin.bindEmail('garant-avto', email);
+      document.querySelector('[data-tab="sites"]').click();
+      await new Promise((r) => setTimeout(r, 300));
+      document.getElementById('accounts-refresh').click();
+      await new Promise((r) => setTimeout(r, 1000));
+
+      const rows = () => Array.from(document.querySelectorAll('#accounts-list .account-row'));
+      const find = () => rows().find((r) => (r.textContent || '').includes(email));
+      const btn = (row, text) => Array.from(row.querySelectorAll('button')).find((b) => (b.textContent || '').trim() === text);
+
+      const first = find();
+      const before = {
+        signup: sign.status,
+        bind: bind.ok,
+        visible: !document.getElementById('accounts-box').hidden,
+        rows: rows().length,
+        hasEmail: !!first,
+        chips: first ? first.querySelectorAll('.account-site').length : 0,
+        hasBlock: first ? !!btn(first, 'Отключить доступ') : false,
+        hasDelete: first ? !!btn(first, 'Удалить') : false
+      };
+
+      btn(first, 'Отключить доступ').click();
+      await new Promise((r) => setTimeout(r, 1000));
+      let row = find();
+      const blocked = {
+        badge: !!Array.from(row.querySelectorAll('.site-badge')).find((b) => b.textContent.trim() === 'заблокирован'),
+        action: btn(row, 'Включить доступ') ? 'Включить доступ' : null
+      };
+
+      const x = row.querySelector('.account-site-x');
+      const hadChip = !!x;
+      if (x) {
+        x.click();
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      row = find();
+      const afterRevoke = {
+        hadChip,
+        chips: row ? row.querySelectorAll('.account-site').length : 0,
+        noSites: row ? !!(row.querySelector('.account-no-sites')) : false
+      };
+
+      btn(find(), 'Удалить').click();
+      await new Promise((r) => setTimeout(r, 1200));
+      return { before, blocked, afterRevoke, deleted: !find(), rowsAfter: rows().length };
     })()`);
 
     /* Вёрстка панели: все вкладки должны быть видны целиком */
