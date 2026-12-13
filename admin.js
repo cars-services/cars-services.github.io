@@ -539,7 +539,7 @@
   }
 
   function siteUrl(slug) {
-    return slug === Backend.defaultSlug ? "/" : "/" + slug + "/";
+    return "/" + slug + "/";
   }
 
   function syncSiteData() {

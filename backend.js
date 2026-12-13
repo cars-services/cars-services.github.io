@@ -33,7 +33,9 @@ window.GarantBackend = (function () {
   function slugFromPath(pathname) {
     var path = String(pathname || (typeof location !== "undefined" ? location.pathname : "/"));
     var parts = path.split("/").filter(Boolean);
-    if (!parts.length) return DEFAULT_SLUG;
+    /* Голый домен — не сайт: там заглушка «Такого сайта нет».
+       Сайт открывается только по /<slug>/ (см. 404.html). */
+    if (!parts.length) return "";
     var last = parts[parts.length - 1];
     if (/\.(html?|css|js|png|jpe?g|webp|svg|ico|json|webmanifest|txt)$/i.test(last)) return DEFAULT_SLUG;
     return decodeURIComponent(last).toLowerCase();

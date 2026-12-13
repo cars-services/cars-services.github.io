@@ -69,9 +69,13 @@
 
   /* Данные живут в Supabase: страница статическая и годится для GitHub Pages. */
   var Backend = window.GarantBackend;
+  /* Адрес вида /garant-avto/ запоминаем один раз: <base href="/"> в 404.html
+     и replaceState при смене экрана могут переписать location, а запросы
+     должны всегда идти к тому сайту, который открыли. */
+  var SITE_SLUG = Backend.slug();
 
   function loadConfig() {
-    return Backend.config().then(function (res) {
+    return Backend.config(SITE_SLUG).then(function (res) {
       if (res.ok && res.data) {
         state.today = typeof res.data.today === "string" ? res.data.today : null;
         state.days = Number(res.data.days) || 14;
@@ -90,15 +94,33 @@
     });
   }
 
-  /* Сайт не найден или ещё в черновике: вместо формы — понятная заглушка. */
-  function showUnavailable() {
+  var UNAVAILABLE = {
+    draft: {
+      title: "Сайт готовится к запуску",
+      text: "Мы уже собираем услуги и расписание. Загляните чуть позже или позвоните нам."
+    },
+    notfound: {
+      title: "Такого сайта нет",
+      text: "Проверьте адрес: сайт открывается по ссылке вида /название-сервиса/. Например, /garant-avto/."
+    }
+  };
+
+  /* Сайт не найден, корень домена или черновик: вместо формы — заглушка.
+     Тексты для черновика и «нет такого адреса» намеренно разные, но оба
+     не раскрывают содержимое сайта. */
+  function showUnavailable(mode) {
+    var t = UNAVAILABLE[mode] || UNAVAILABLE.draft;
     var box = $("site-unavailable");
     if (box) box.hidden = false;
+    var title = $("site-unavailable-title");
+    if (title) title.textContent = t.title;
+    var text = $("site-unavailable-text");
+    if (text) text.textContent = t.text;
     var form = $("booking-form");
     if (form) form.hidden = true;
     var days = $("days");
     if (days) days.hidden = true;
-    document.title = "Сайт готовится к запуску";
+    document.title = t.title;
   }
 
   /* Ответы на запросы списка приходят в произвольном порядке: применяем
@@ -106,8 +128,9 @@
   var bookingsSeq = 0;
 
   function loadMyBookings() {
+    if (!SITE_SLUG) return Promise.resolve();
     var seq = ++bookingsSeq;
-    return Backend.myBookings(Backend.slug(), clientId()).then(function (res) {
+    return Backend.myBookings(SITE_SLUG, clientId()).then(function (res) {
       if (seq !== bookingsSeq) return;
       if (res.ok && res.data && Array.isArray(res.data.bookings)) {
         myBookings = res.data.bookings;
@@ -188,7 +211,7 @@
     document.title = SCREEN_TITLES[name] + " · " + brand;
 
     if (opts.hash !== false && location.hash !== "#" + name) {
-      try { history.replaceState(null, "", "#" + name); } catch (e) { location.hash = name; }
+      try { history.replaceState(null, "", location.pathname + location.search + "#" + name); } catch (e) { location.hash = name; }
     }
     if (opts.scroll !== false) window.scrollTo(0, 0);
     if (opts.focus && screens[name]) screens[name].focus({ preventScroll: true });
@@ -745,7 +768,7 @@
         : "";
 
       Backend.createBooking({
-        slug: Backend.slug(),
+        slug: SITE_SLUG,
         iso: selectedDate.iso,
         phone: formatPhone(phoneInput.value),
         reason: selectedReason,
@@ -860,8 +883,14 @@
   buildDays();
   renderBookings();
   showScreen(currentScreenName(), { hash: false });
-  loadConfig();
-  loadMyBookings();
+  if (SITE_SLUG) {
+    loadConfig();
+    loadMyBookings();
+  } else {
+    /* Корень домена — не сайт. */
+    document.documentElement.setAttribute("data-config", "ready");
+    showUnavailable("notfound");
+  }
   booted = true;
 
   if ("serviceWorker" in navigator) {

@@ -248,8 +248,8 @@ async function main() {
       stored: JSON.parse(localStorage.getItem('garant:session') || 'null') ? 'session' : 'anon'
     })`);
 
-    /* Изменения видны на публичной странице */
-    await goto("/");
+    /* Изменения видны на публичной странице сайта */
+    await goto("/garant-avto/");
     await waitFor(async () => (await evalJS('document.documentElement.getAttribute("data-config")')) === "ready", 10000, 150);
     await sleep(400);
     out.publicPage = await evalJS(`({

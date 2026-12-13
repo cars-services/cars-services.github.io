@@ -38,6 +38,8 @@ async function startBackend() {
 async function main() {
   const app = await startBackend();
   const BASE = app.base;
+  /* Сайт живёт на /garant-avto/: голый домен показывает «Такого сайта нет». */
+  const SITE = BASE + "/garant-avto/";
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "zcode-chrome-"));
 
   const chrome = spawn(CHROME, [
@@ -84,7 +86,7 @@ async function main() {
 
     /* Ждём, пока страница получит конфиг с сервера (data-config="ready"). */
     async function goto(hash = "") {
-      await send("Page.navigate", { url: `${BASE}/${hash}` });
+      await send("Page.navigate", { url: `${SITE}${hash}` });
       await waitFor(async () => {
         const r = await send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true });
         return r.result?.result?.value === "complete";
@@ -256,7 +258,7 @@ async function main() {
     await send("Network.emulateNetworkConditions", {
       offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1
     });
-    await send("Page.navigate", { url: BASE + "/" });
+    await send("Page.navigate", { url: SITE });
     await sleep(1500);
     const offline = await send("Runtime.evaluate", {
       expression: `({
@@ -270,6 +272,27 @@ async function main() {
     await send("Network.emulateNetworkConditions", {
       offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1
     });
+
+    /* Корень домена — заглушка, а не сайт. */
+    await send("Page.navigate", { url: BASE + "/" });
+    await waitFor(async () => {
+      const r = await send("Runtime.evaluate", {
+        expression: 'document.documentElement.getAttribute("data-config")',
+        returnByValue: true
+      });
+      return r.result?.result?.value === "ready";
+    }, 10000, 150);
+    await sleep(400);
+    const root = await send("Runtime.evaluate", {
+      expression: `({
+        title: document.title,
+        stub: !document.getElementById('site-unavailable').hidden,
+        formHidden: document.getElementById('booking-form').hidden,
+        heading: document.getElementById('site-unavailable-title').textContent.trim()
+      })`,
+      returnByValue: true
+    });
+    checks.root = root.result?.result?.value;
 
     checks.consoleErrors = consoleErrors;
     console.log(JSON.stringify(checks, null, 2));
