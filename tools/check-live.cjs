@@ -64,6 +64,7 @@ async function main() {
 
   await send("Runtime.enable");
   await send("Log.enable");
+  await send("Network.enable");
   await send("Page.enable");
   await send("Page.navigate", { url: URL_TO_CHECK });
   await sleep(4000);
@@ -85,7 +86,11 @@ async function main() {
                    (e.method === "Runtime.exceptionThrown"))
     .map((e) => (e.params.entry ? e.params.entry.text : e.params.exceptionDetails.text));
 
-  console.log(JSON.stringify({ url: URL_TO_CHECK, page: r.result.result.value, consoleErrors: errors }, null, 2));
+  const failed = events
+    .filter((e) => e.method === "Network.responseReceived" && e.params.response.status >= 400)
+    .map((e) => e.params.response.status + " " + e.params.response.url);
+
+  console.log(JSON.stringify({ url: URL_TO_CHECK, page: r.result.result.value, consoleErrors: errors, failedRequests: failed }, null, 2));
 
   ws.close();
   chrome.kill();
