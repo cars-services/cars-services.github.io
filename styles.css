@@ -39,6 +39,19 @@ body {
 
 [hidden] { display: none !important; }
 
+/* Пока данные сайта не пришли, статичную разметку не показываем: один
+   и тот же HTML обслуживает все сайты, и на чужом адресе иначе на секунду
+   мелькает «Гарант авто» из шаблона. Через 3 с показываем как есть —
+   на случай, если скрипт не загрузился. */
+html:not([data-config="ready"]) body > :not(script):not(#stub-page) {
+  visibility: hidden;
+  animation: boot-reveal 0s linear 3s forwards;
+}
+
+@keyframes boot-reveal {
+  to { visibility: visible; }
+}
+
 /* Корень домена: одна строка текста на пустой странице. */
 .stub-page {
   min-height: 100svh;

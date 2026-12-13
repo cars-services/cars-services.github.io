@@ -1,0 +1,35 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+
+/* Один HTML обслуживает все сайты: статичная разметка не должна
+   называть чужой бренд и не должна показываться до данных сайта. */
+const read = (name) => readFileSync(require("node:path").join(__dirname, "..", name), "utf8");
+
+test("шаблон не называет бренд в заголовке и описании", () => {
+  for (const page of ["index.html", "404.html"]) {
+    const html = read(page);
+    const title = html.match(/<title>([^<]*)<\/title>/)[1];
+    assert.doesNotMatch(title, /Гарант/i, page + ": заголовок");
+    const desc = html.match(/<meta name="description" content="([^"]*)"/)[1];
+    assert.doesNotMatch(desc, /Гарант|Адмирала Корнилова/i, page + ": описание");
+    assert.doesNotMatch(html, /apple-mobile-web-app-title" content="Гарант/i, page);
+  }
+});
+
+test("до данных сайта страница скрыта, через 3 секунды показывается", () => {
+  const css = read("styles.css");
+  assert.match(css, /html:not\(\[data-config="ready"\]\) body > :not\(script\):not\(#stub-page\)/);
+  assert.match(css, /visibility:\s*hidden/);
+  assert.match(css, /@keyframes boot-reveal/);
+  assert.match(css, /boot-reveal 0s linear 3s forwards/);
+});
+
+test("заголовок вкладки ставится только после ответа базы", () => {
+  const app = read("app.js");
+  assert.match(app, /let loaded = false|var loaded = false/);
+  assert.match(app, /loaded = true;\s*\n\s*applySettings/);
+  assert.equal((app.match(/if \(loaded\) document\.title/g) || []).length, 2);
+});

@@ -102,6 +102,10 @@ async function main() {
     }
 
     const checks = {};
+    const evalJS = async (expression) => {
+      const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+      return r.result?.result?.value;
+    };
     const widths = [1440, 1024, 820, 768, 390, 320];
     for (const w of widths) {
       const h = w === 390 ? 844 : w === 320 ? 700 : 900;
@@ -272,6 +276,22 @@ async function main() {
     await send("Network.emulateNetworkConditions", {
       offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1
     });
+
+    /* Пока данные сайта не пришли, статичная разметка скрыта: снимаем
+       готовность и проверяем, что ни шапка, ни контент не видны. */
+    checks.noFlash = await evalJS(`(() => {
+      const html = document.documentElement;
+      const had = html.getAttribute('data-config');
+      html.removeAttribute('data-config');
+      const hidden = (el) => el && getComputedStyle(el).visibility === 'hidden';
+      const res = {
+        header: hidden(document.querySelector('header')),
+        main: hidden(document.getElementById('main')),
+        footer: hidden(document.querySelector('footer'))
+      };
+      if (had) html.setAttribute('data-config', had);
+      return res;
+    })()`);
 
     /* Корень домена — заглушка, а не сайт. */
     await send("Page.navigate", { url: BASE + "/" });

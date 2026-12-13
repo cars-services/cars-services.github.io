@@ -81,6 +81,7 @@
         state.days = Number(res.data.days) || 14;
         state.taken = Array.isArray(res.data.taken) ? res.data.taken : [];
         state.published = res.data.published !== false;
+        loaded = true;
         applySettings(res.data.settings || {});
         buildDays();
       } else if (res.data && res.data.code === "site_not_found") {
@@ -198,6 +199,9 @@
   var screens = {};
   SCREENS.forEach(function (name) { screens[name] = $("screen-" + name); });
   var brand = DEFAULTS.name;
+  /* Пока данные сайта не пришли, заголовок вкладки не трогаем: иначе на
+     чужом адресе мелькнёт «Гарант авто». */
+  var loaded = false;
 
   function currentScreenName() {
     var name = (location.hash || "").replace("#", "");
@@ -220,7 +224,7 @@
     });
 
     document.body.setAttribute("data-screen", name);
-    document.title = SCREEN_TITLES[name] + " · " + brand;
+    if (loaded) document.title = SCREEN_TITLES[name] + " · " + brand;
 
     if (opts.hash !== false && location.hash !== "#" + name) {
       try { history.replaceState(null, "", location.pathname + location.search + "#" + name); } catch (e) { location.hash = name; }
@@ -465,7 +469,7 @@
     var services = Array.isArray(s.services) ? s.services : DEFAULTS.services;
     renderServices(services);
     renderReasonOptions(services);
-    document.title = SCREEN_TITLES[currentScreenName()] + " · " + brand;
+    if (loaded) document.title = SCREEN_TITLES[currentScreenName()] + " · " + brand;
   }
 
   /* ---------- Телефон ---------- */
