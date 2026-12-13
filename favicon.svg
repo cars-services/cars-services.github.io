@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="28" fill="#ff4d00"/>
+  <rect width="512" height="512" rx="28" fill="#ff5a1f"/>
   <g fill="#0a0a0c">
     <circle cx="256" cy="256" r="150"/>
     <polygon points="404.7,236.4 428.5,233.3 428.5,278.7 404.7,275.6"/>
@@ -15,5 +15,5 @@
     <polygon points="313.4,117.4 322.6,95.2 361.9,118.0 347.3,137.0"/>
     <polygon points="375.0,164.7 394.0,150.1 416.8,189.4 394.6,198.6"/>
   </g>
-  <circle cx="256" cy="256" r="78" fill="#ff4d00"/>
+  <circle cx="256" cy="256" r="78" fill="#ff5a1f"/>
 </svg>

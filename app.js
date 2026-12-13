@@ -137,6 +137,12 @@
     if (s.indexOf("data:") === 0) return s.indexOf("data:image/") === 0;
     return true;
   }
+  /* Фото хранится как "assets/…": на странице /<slug>/ такой путь искался
+     бы внутри слага. Ведём его от корня домена. */
+  function imageHref(v) {
+    var s = String(v || "").trim();
+    return s.indexOf("assets/") === 0 ? "/" + s : s;
+  }
   function isSafeColor(v) {
     return typeof v === "string" && /^#[0-9a-fA-F]{3,8}$/.test(v.trim());
   }
@@ -222,6 +228,7 @@
     root.setProperty("--accent-hover", lighten(color, 0.15));
     var rgb = hexToRgb(color);
     if (rgb) root.setProperty("--accent-soft", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.13)");
+    if (window.GarantTheme) GarantTheme.favicon(color);
   }
 
   function applyBrandName(name) {
@@ -284,7 +291,7 @@
       var photo = isSafeImageSrc(s.photo) ? String(s.photo).trim() : "";
       if (photo) {
         var img = document.createElement("img");
-        img.src = photo;
+        img.src = imageHref(photo);
         img.alt = "";
         img.loading = "lazy";
         img.decoding = "async";
@@ -400,7 +407,7 @@
 
     var heroImg = $("hero-photo");
     if (heroImg) {
-      if (hero) heroImg.src = hero;
+      if (hero) heroImg.src = imageHref(hero);
       else heroImg.removeAttribute("src");
     }
     toggle("hero-media", !!hero);

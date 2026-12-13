@@ -67,6 +67,10 @@
     if (s.indexOf("assets/") === 0) return true;
     return isSafeHref(s);
   }
+  function imageHref(v) {
+    var s = String(v || "").trim();
+    return s.indexOf("assets/") === 0 ? "/" + s : s;
+  }
   function normalizePhone(value) {
     var digits = String(value || "").replace(/\D/g, "");
     if (!digits) return null;
@@ -259,7 +263,7 @@
     box.textContent = "";
     if (!isSafeImage(src)) return;
     var img = el("img", "preview-img");
-    img.src = src;
+    img.src = imageHref(src);
     img.alt = "";
     box.appendChild(img);
   }
@@ -467,13 +471,15 @@
     box.textContent = "";
     if (!isSafeImage(src)) return;
     var img = el("img", "preview-img");
-    img.src = src;
+    img.src = imageHref(src);
     img.alt = "";
     box.appendChild(img);
   }
 
   function renderDesignForm() {
     $("f-accent").value = state.accent || DEFAULTS.accent;
+    /* Иконка вкладки — в цвете акцента выбранного сайта. */
+    if (window.GarantTheme) GarantTheme.favicon(state.accent || DEFAULTS.accent);
     if (isSafeImage(state.hero) && state.hero.indexOf("data:") !== 0) {
       $("f-hero-url").value = state.hero || "";
     } else {
@@ -517,6 +523,7 @@
 
     state.accent = accent;
     state.hero = hero;
+    if (window.GarantTheme) GarantTheme.favicon(accent);
 
     var btn = this.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;

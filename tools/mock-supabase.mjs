@@ -28,11 +28,11 @@ const SITE_DATA = {
   telegram: "",
   gis: "",
   accent: "#ff5a1f",
-  hero: "/assets/photos/hero-workshop.jpg",
+  hero: "assets/photos/hero-workshop.jpg",
   services: [
-    { id: "s1", name: "Диагностика", desc: "Поиск неисправности и смета.", price: "от 1 500 ₽", photo: "/assets/photos/srv-diagnostic.jpg" },
-    { id: "s2", name: "Замена масла", desc: "Масло, фильтры, жидкости.", price: "от 800 ₽", photo: "/assets/photos/srv-oil.jpg" },
-    { id: "s3", name: "Ходовая часть", desc: "Подвеска, стойки, рычаги.", price: "от 2 500 ₽", photo: "/assets/photos/srv-suspension.jpg" }
+    { id: "s1", name: "Диагностика", desc: "Поиск неисправности и смета.", price: "от 1 500 ₽", photo: "assets/photos/srv-diagnostic.jpg" },
+    { id: "s2", name: "Замена масла", desc: "Масло, фильтры, жидкости.", price: "от 800 ₽", photo: "assets/photos/srv-oil.jpg" },
+    { id: "s3", name: "Ходовая часть", desc: "Подвеска, стойки, рычаги.", price: "от 2 500 ₽", photo: "assets/photos/srv-suspension.jpg" }
   ]
 };
 

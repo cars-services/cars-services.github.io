@@ -177,6 +177,12 @@ async function main() {
         out.servicePhotos = document.querySelectorAll('.service-media img').length;
         out.heroPhotoLoaded = document.getElementById('hero-photo').naturalWidth > 0;
 
+        /* Иконка вкладки в цвете акцента сайта, а не статичная. */
+        const icon = document.querySelector('link[rel~="icon"]');
+        const iconSvg = icon ? decodeURIComponent((icon.href.split(',')[1]) || '') : '';
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        out.favicon = { dynamic: !!icon && icon.href.indexOf('data:image/svg+xml') === 0, accent, matches: iconSvg.indexOf(accent) >= 0 };
+
         document.querySelector('.nav-tab[data-nav="uslugi"]').click();
         await sleep(40);
         out.uslugiVisible = !document.getElementById('screen-uslugi').hidden

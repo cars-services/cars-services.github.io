@@ -74,3 +74,42 @@ test("подвал прижат к низу, карточки «черновик
   assert.doesNotMatch(html, /site-unavailable|готовится к запуску/);
   assert.match(read("app.js"), /showPlainStub\(\);/);
 });
+
+
+test("иконка вкладки перекрашивается в цвет акцента сайта", () => {
+  const theme = read("theme.js");
+  assert.match(theme, /function favicon\(color\)/);
+  assert.match(theme, /link\[rel~="icon"\]/);
+  assert.match(theme, /data:image\/svg\+xml,/);
+  assert.match(theme, /\{accent\}/);
+  assert.match(theme, /#\[0-9a-fA-F\]\{3,8\}/);
+
+  /* Публичная страница и панель берут цвет из настроек сайта. */
+  assert.match(read("app.js"), /GarantTheme\.favicon\(color\)/);
+  assert.match(read("admin.js"), /GarantTheme\.favicon\(state\.accent \|\| DEFAULTS\.accent\)/);
+
+  /* Статичный файл — запасной и совпадает с акцентом по умолчанию. */
+  const icon = read("favicon.svg");
+  assert.match(icon, /fill="#ff5a1f"/);
+  assert.doesNotMatch(icon, /#ff4d00/);
+
+  for (const page of ["index.html", "404.html"]) {
+    assert.match(read(page), /rel="icon" href="\/favicon\.svg"/, page);
+    assert.match(read(page), /<script src="\/theme\.js\?v=13"/, page);
+  }
+  assert.match(read("admin.html"), /<script src="theme\.js"><\/script>/);
+  assert.match(read("sw.js"), /"\/theme\.js"/);
+});
+
+
+test("фото из настроек открываются от корня домена, а не от /<slug>/", () => {
+  const app = read("app.js");
+  assert.match(app, /function imageHref\(v\)/);
+  assert.match(app, /s\.indexOf\("assets\/"\) === 0 \? "\/" \+ s : s/);
+  assert.match(app, /heroImg\.src = imageHref\(hero\)/);
+  assert.match(app, /img\.src = imageHref\(photo\)/);
+
+  const admin = read("admin.js");
+  assert.match(admin, /function imageHref\(v\)/);
+  assert.equal((admin.match(/img\.src = imageHref\(src\)/g) || []).length, 2);
+});

@@ -206,7 +206,13 @@ async function main() {
       document.getElementById('design-form').requestSubmit();
       await new Promise((r) => setTimeout(r, 1000));
       const d = (await (await fetch('/rest/v1/rpc/site_config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_slug: 'garant-avto' }) })).json()).data;
-      return { accent: d.accent, status: document.getElementById('design-status').textContent.trim() };
+      const err = document.getElementById('design-error');
+      return {
+        accent: d.accent,
+        input: document.getElementById('f-accent').value,
+        status: document.getElementById('design-status').textContent.trim(),
+        error: err && !err.hidden ? err.textContent.trim() : null
+      };
     })()`);
 
     /* Новый сайт: создаём через панель, проверяем черновик и приглашение */
