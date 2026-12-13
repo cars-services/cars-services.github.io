@@ -1,0 +1,41 @@
+{
+  "id": "./",
+  "name": "Гарант авто · автосервис в Москве",
+  "short_name": "Гарант авто",
+  "description": "Автосервис в Москве. Запись на ремонт и обслуживание по дням.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./#zapis",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0a0b0d",
+  "theme_color": "#0a0b0d",
+  "categories": ["business", "travel", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Записаться на ремонт",
+      "short_name": "Запись",
+      "url": "./#zapis",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Услуги и цены",
+      "short_name": "Услуги",
+      "url": "./#uslugi",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Контакты",
+      "short_name": "Контакты",
+      "url": "./#kontakty",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+services:
+  garant:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      # Пароль владельца при самом первом запуске. Без него сервер напечатает
+      # код настройки в лог, а /admin.html попросит его ввести.
+      # ADMIN_PASSWORD: "смените-этот-пароль"
+      TRUST_PROXY: "1"
+      BOOKING_TZ: "Europe/Moscow"
+    volumes:
+      - garant-data:/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  garant-data:

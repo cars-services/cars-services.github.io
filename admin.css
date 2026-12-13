@@ -1,0 +1,314 @@
+/* Панель владельца — Гарант авто. Тёмная броня, оранжевый акцент. */
+
+:root {
+  --bg: #0a0b0d;
+  --surface: #13151a;
+  --surface-2: #191b21;
+  --text: #f2f3f5;
+  --muted: #8e929c;
+  --accent: #ff5a1f;
+  --accent-hover: #ff7340;
+  --danger: #ff5c5c;
+  --line: rgba(255, 255, 255, 0.09);
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-sm: 10px;
+  --r: 14px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  margin: 0;
+}
+p { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, textarea, select { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- Кнопки ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-primary { background: var(--accent); color: #0a0a0c; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { background: transparent; color: var(--text); border-color: var(--line); }
+.btn-ghost:hover { border-color: var(--accent); color: #fff; }
+.btn-sm { padding: 9px 14px; min-height: 38px; }
+.btn-block { width: 100%; }
+
+/* ---------- Поля ---------- */
+.field { margin-bottom: 16px; }
+.field-label {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.input {
+  width: 100%;
+  padding: 12px 13px;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: 15px;
+  color: var(--text);
+}
+.input::placeholder { color: #7d7d84; }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 77, 0, 0.22); }
+textarea.input { resize: vertical; min-height: 72px; }
+input[type="file"].input { padding: 10px 13px; }
+input[type="file"].input::file-selector-button {
+  font: inherit;
+  color: #0a0a0c;
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 8px 12px;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.color-input {
+  width: 100%;
+  height: 46px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.form-error { margin-top: 10px; font-size: 13.5px; color: var(--danger); font-weight: 600; }
+.save-status { font-size: 14px; color: var(--accent); font-weight: 600; }
+.save-row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
+
+/* ---------- Экран входа ---------- */
+.auth {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--r);
+  padding: 32px 28px;
+}
+.auth-card h1 { font-size: 34px; margin-top: 10px; }
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.eyebrow::before { content: ""; width: 20px; height: 3px; background: var(--accent); }
+.auth-hint { margin: 18px 0 4px; font-size: 14px; color: var(--muted); }
+.auth-card form { margin-top: 18px; }
+.auth-card .btn { margin-top: 6px; }
+
+/* ---------- Шапка ---------- */
+.admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.admin-header-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 64px;
+}
+.admin-brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+.admin-brand span { color: var(--accent); }
+
+.tabs { display: flex; gap: 4px; flex: 1; }
+.tab {
+  padding: 9px 14px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] {
+  color: #0a0a0c;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.admin-actions { display: flex; gap: 8px; }
+
+/* ---------- Плашка-предупреждение ---------- */
+.notice {
+  max-width: 1080px;
+  margin: 20px auto 0;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 180, 0, 0.4);
+  border-left: 3px solid var(--hazard, #ffb400);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.tab-note { margin: -8px 0 16px; font-size: 13.5px; color: var(--muted); }
+
+/* ---------- Основная область ---------- */
+.admin-main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.panel-head h2 { font-size: 40px; }
+
+/* ---------- Заявки ---------- */
+.empty-state {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.bookings-list { display: flex; flex-direction: column; gap: 10px; }
+.booking-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-sm);
+  flex-wrap: wrap;
+}
+.booking-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 220px; }
+.b-date {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.b-meta { font-size: 14px; color: var(--muted); }
+.b-created { font-size: 12.5px; color: #7d7d84; }
+
+/* ---------- Услуги ---------- */
+#services-editor { display: flex; flex-direction: column; gap: 18px; margin-bottom: 18px; }
+.service-editor {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 18px;
+}
+.service-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.service-editor-num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  color: var(--accent);
+  line-height: 1;
+}
+.preview { margin-top: 12px; }
+.preview-img {
+  max-width: 240px;
+  max-height: 150px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 760px) {
+  .admin-header-inner { flex-wrap: wrap; height: auto; padding-top: 12px; padding-bottom: 12px; }
+  /* Пять вкладок не влезают в строку: переносим на две — при прокрутке
+     «Оформление» и «Доступ» оставались за краем без всякой подсказки. */
+  .tabs { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow: visible; gap: 2px; }
+  .tab { padding: 8px 10px; font-size: 12px; }
+  .admin-actions { margin-left: auto; }
+  .admin-main { padding: 24px 16px 60px; }
+  .panel-head h2 { font-size: 32px; }
+}
+
+@media (max-width: 359px) {
+  .tab { padding: 8px; font-size: 11.5px; letter-spacing: 0.02em; }
+}
