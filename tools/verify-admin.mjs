@@ -235,6 +235,43 @@ async function main() {
       return { visible: !out.hidden, text: (out.textContent || '').slice(0, 120) };
     })()`);
 
+    /* Черновик можно удалить, основной сайт — нет */
+    out.draftDelete = await evalJS(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const rows = () => Array.from(document.querySelectorAll('#sites-list .site-row'));
+      document.querySelector('[data-tab="sites"]').click();
+      await sleep(300);
+      document.getElementById('new-slug').value = 'temp-draft';
+      document.getElementById('new-name').value = 'Временный черновик';
+      document.getElementById('new-phone').value = '+7 900 000-00-00';
+      document.getElementById('site-form').requestSubmit();
+      await sleep(1200);
+      const before = rows().length;
+      const temp = rows().find((r) => (r.querySelector('.site-row-url') || {}).textContent === '/temp-draft/');
+      const del = temp ? Array.from(temp.querySelectorAll('.site-row-actions button')).find((b) => b.textContent.trim() === 'Удалить') : null;
+      const primary = rows().find((r) => (r.querySelector('.site-row-url') || {}).textContent === '/garant-avto/');
+      const primaryHasDelete = primary
+        ? Array.from(primary.querySelectorAll('.site-row-actions button')).some((b) => b.textContent.trim() === 'Удалить')
+        : null;
+      window.confirm = () => true;
+      if (del) del.click();
+      await sleep(1200);
+      const after = rows().length;
+      const left = rows().map((r) => (r.querySelector('.site-row-url') || {}).textContent);
+      /* Возвращаемся на go-serves: следующие шаги проверяют его */
+      const sel = document.getElementById('site-select');
+      sel.value = 'go-serves';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(400);
+      return {
+        before, after,
+        removed: after === before - 1,
+        tempGone: !left.some((u) => u === '/temp-draft/'),
+        primaryHasDelete,
+        current: sel.value
+      };
+    })()`);
+
     /* Второй сайт открывается по своему адресу и живёт своей жизнью */
     await goto("/go-serves/");
     await waitFor(async () => (await evalJS('document.documentElement.getAttribute("data-config")')) !== null, 10000, 150);
