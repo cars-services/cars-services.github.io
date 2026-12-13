@@ -113,3 +113,16 @@ test("фото из настроек открываются от корня до
   assert.match(admin, /function imageHref\(v\)/);
   assert.equal((admin.match(/img\.src = imageHref\(src\)/g) || []).length, 2);
 });
+
+
+test("админка не подменяет запрошенный сайт первым доступным", () => {
+  const admin = read("admin.js");
+  assert.doesNotMatch(admin, /findSite\(wanted\)\s*\|\|\s*sitesList\[0\]/);
+  assert.match(admin, /if \(hasRequestedSite\)/);
+  assert.match(admin, /Нет доступа к сайту/);
+  assert.match(admin, /Выберите сайт, которым хотите управлять/);
+  assert.match(admin, /siteSelectionSeq/);
+  assert.match(admin, /selectionSeq !== siteSelectionSeq/);
+  const html = read("admin.html");
+  assert.match(html, /id="site-selection-message"/);
+});

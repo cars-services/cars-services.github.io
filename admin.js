@@ -112,6 +112,7 @@
   var currentSlug = "";
   var currentRole = "owner";
   var sitesList = [];
+  var siteSelectionSeq = 0;
 
   /* ---------- Табы ---------- */
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".tabs [role='tab']"));
@@ -183,10 +184,14 @@
     });
   }
 
-  function loadBookings() {
+  function loadBookings(siteSlug, selectionSeq) {
+    var slug = siteSlug || currentSlug;
+    var seq = selectionSeq == null ? siteSelectionSeq : selectionSeq;
+    if (!slug) return Promise.resolve();
     var ul = $("bookings-list");
     if (ul) ul.setAttribute("aria-busy", "true");
-    return Backend.admin.bookings(currentSlug).then(function (res) {
+    return Backend.admin.bookings(slug).then(function (res) {
+      if (seq !== siteSelectionSeq || slug !== currentSlug) return;
       if (ul) ul.removeAttribute("aria-busy");
       if (res.status === 401) { onUnauthorized(); return; }
       if (!res.ok || !res.data || !Array.isArray(res.data.bookings)) {
@@ -195,6 +200,7 @@
       }
       renderBookings(res.data.bookings);
     }).catch(function () {
+      if (seq !== siteSelectionSeq || slug !== currentSlug) return;
       if (ul) ul.removeAttribute("aria-busy");
       alert(offlineError());
     });
@@ -570,6 +576,11 @@
     pub.hidden = currentRole !== "master";
     pub.textContent = site.published ? "Скрыть сайт" : "Опубликовать";
     $("site-select").value = site.slug;
+    try {
+      var params = new URLSearchParams(location.search);
+      params.set("s", site.slug);
+      history.replaceState(null, "", location.pathname + "?" + params.toString() + location.hash);
+    } catch (e) {}
     var master = currentRole === "master";
     $("access-note").textContent = master
       ? "Доступ к сайту «" + siteLabel(site) + "»:"
@@ -635,7 +646,7 @@
               sitesList = sitesList.filter(function (x) { return x.slug !== site.slug; });
               renderSites();
               fillCopySelect();
-              if (currentSlug === site.slug) selectSite(sitesList[0] ? sitesList[0].slug : "");
+              if (currentSlug === site.slug) clearSiteSelection("Сайт удалён. Выберите другой сайт.");
             }).catch(function () { alert(offlineError()); });
           });
           actions.appendChild(delBtn);
@@ -673,6 +684,11 @@
       }
       sitesList = res.data.sites || [];
       currentRole = sitesList.some(function (s) { return s.role === "master"; }) ? "master" : "owner";
+      if (currentSlug && !findSite(currentSlug)) {
+        clearSiteSelection("Доступ к выбранному сайту больше не выдан. Выберите другой сайт.");
+        /* Остался один сайт — выбора нет, открываем его. */
+        if (sitesList.length === 1) selectSite(sitesList[0].slug);
+      }
       $("tab-btn-sites").hidden = currentRole !== "master";
       $("site-bar").hidden = sitesList.length === 0;
       $("site-select").hidden = sitesList.length < 2;
@@ -680,9 +696,7 @@
       renderSites();
 
       if (!sitesList.length) {
-        $("bookings-empty").hidden = false;
-        $("bookings-empty").textContent = "У вас пока нет доступа ни к одному сайту. Если доступ отключили, обратитесь к владельцу платформы.";
-        activateTab("bookings");
+        clearSiteSelection("У вас пока нет доступа ни к одному сайту. Если доступ отключили, обратитесь к владельцу платформы.");
       }
       return true;
     }).catch(function () {
@@ -691,17 +705,99 @@
     });
   }
 
+  function clearSiteSelection(message) {
+    siteSelectionSeq++;
+    currentSlug = "";
+    state = {
+      name: "", tagline: "", phone: "", address: "", hours: "",
+      telegram: "", gis: "", accent: DEFAULTS.accent, hero: "", services: []
+    };
+
+    var sel = $("site-select");
+    if (sel) {
+      sel.textContent = "";
+      var placeholder = el("option", "", "Выберите сайт");
+      placeholder.value = "";
+      sel.appendChild(placeholder);
+      sitesList.forEach(function (site) {
+        var opt = el("option", "", siteLabel(site));
+        opt.value = site.slug;
+        sel.appendChild(opt);
+      });
+      sel.value = "";
+      sel.hidden = sitesList.length === 0;
+    }
+    $("site-bar").hidden = sitesList.length === 0;
+
+    var messageEl = $("site-selection-message");
+    if (messageEl) {
+      messageEl.textContent = message || "";
+      messageEl.hidden = !message;
+    }
+    var siteSpecificTabs = ["bookings", "services", "data", "design"];
+    tabs.forEach(function (tab) {
+      if (siteSpecificTabs.indexOf(tab.getAttribute("data-tab")) !== -1) {
+        tab.disabled = true;
+      }
+    });
+
+    var brandEl = document.querySelector(".admin-brand");
+    if (brandEl) brandEl.textContent = "Автосервис";
+    var pub = $("publish-btn");
+    if (pub) pub.hidden = true;
+    var siteLink = $("site-link");
+    if (siteLink) siteLink.removeAttribute("href");
+    var status = $("site-status");
+    if (status) status.textContent = "";
+
+    var bookings = $("bookings-list");
+    if (bookings) bookings.textContent = "";
+    var empty = $("bookings-empty");
+    if (empty) {
+      empty.textContent = message || "Выберите сайт для просмотра заявок.";
+      empty.hidden = false;
+    }
+    var members = $("members-list");
+    if (members) members.textContent = "";
+    ["site-error", "access-error", "accounts-error", "data-error", "design-error"].forEach(function (id) { showError(id, ""); });
+    var inviteOut = $("invite-out");
+    if (inviteOut) inviteOut.hidden = true;
+    $("invite-btn").disabled = true;
+    $("bind-btn").disabled = true;
+    $("bind-email").disabled = true;
+    var accounts = $("accounts-box");
+    if (accounts) accounts.hidden = currentRole !== "master";
+
+    renderDataForm();
+    renderDesignForm();
+    renderServiceEditors();
+    activateTab(currentRole === "master" ? "sites" : "access");
+    if (currentRole === "master") loadAccounts();
+  }
+
   function selectSite(slug) {
-    var site = findSite(slug);
-    if (!site) {
-      currentSlug = "";
+    if (!slug) {
+      clearSiteSelection("Выберите сайт, которым хотите управлять.");
       return;
     }
-    currentSlug = slug;
+    var site = findSite(slug);
+    if (!site) {
+      clearSiteSelection("Сайт «" + String(slug || "") + "» не найден среди доступных аккаунту. Выберите сайт из списка.");
+      return;
+    }
+    currentSlug = site.slug;
     currentRole = site.role === "master" ? "master" : "owner";
+    var selectionSeq = ++siteSelectionSeq;
     $("tab-btn-sites").hidden = currentRole !== "master";
+    tabs.forEach(function (tab) {
+      if (["bookings", "services", "data", "design"].indexOf(tab.getAttribute("data-tab")) !== -1) {
+        tab.disabled = false;
+      }
+    });
+    var messageEl = $("site-selection-message");
+    if (messageEl) { messageEl.textContent = ""; messageEl.hidden = true; }
+    $("site-bar").hidden = false;
 
-    /* Список сайтов в переключателе собираем заново: у мастера их много. */
     var sel = $("site-select");
     sel.textContent = "";
     sitesList.forEach(function (s) {
@@ -718,7 +814,8 @@
     renderDataForm();
     renderDesignForm();
     renderServiceEditors();
-    loadSettings().then(function (ok) {
+    loadSettings(site.slug, selectionSeq).then(function (ok) {
+      if (selectionSeq !== siteSelectionSeq || currentSlug !== site.slug) return;
       if (!ok) {
         showError("data-error", "Не удалось загрузить настройки сайта. Обновите страницу.");
         return;
@@ -727,8 +824,8 @@
       renderDesignForm();
       renderServiceEditors();
     });
-    loadBookings();
-    loadMembers();
+    loadBookings(site.slug, selectionSeq);
+    loadMembers(site.slug, selectionSeq);
     loadAccounts();
   }
 
@@ -886,10 +983,13 @@
     }).catch(function () { alert(offlineError()); });
   }
 
-  function loadMembers() {
+  function loadMembers(siteSlug, selectionSeq) {
+    var slug = siteSlug || currentSlug;
+    var seq = selectionSeq == null ? siteSelectionSeq : selectionSeq;
     var ul = $("members-list");
-    if (!ul || !currentSlug) return;
-    Backend.admin.members(currentSlug).then(function (res) {
+    if (!ul || !slug) return;
+    Backend.admin.members(slug).then(function (res) {
+      if (seq !== siteSelectionSeq || slug !== currentSlug) return;
       ul.textContent = "";
       if (!res.ok) return;
       var list = res.data.members || [];
@@ -1043,12 +1143,14 @@
 
   /* Настройки живут на сервере: без этой загрузки формы показали бы
      дефолты и сохранение затёрло бы реальные услуги. */
-  function loadSettings() {
-    return Backend.admin.getSettings(currentSlug).then(function (res) {
+  function loadSettings(siteSlug, selectionSeq) {
+    var slug = siteSlug || currentSlug;
+    var seq = selectionSeq == null ? siteSelectionSeq : selectionSeq;
+    if (!slug) return Promise.resolve(false);
+    return Backend.admin.getSettings(slug).then(function (res) {
+      if (seq !== siteSelectionSeq || slug !== currentSlug) return false;
       if (res.status === 401) { onUnauthorized(); return false; }
-      if (res.ok && res.data) {
-        state = withDefaults(res.data.settings);
-      }
+      if (res.ok && res.data) state = withDefaults(res.data.settings);
       return res.ok;
     }).catch(function () {
       return false;
@@ -1064,10 +1166,20 @@
     activateTab("bookings");
     loadSites().then(function (ok) {
       if (!ok) return;
-      var wanted = "";
-      try { wanted = new URLSearchParams(location.search).get("s") || ""; } catch (e) {}
-      var site = findSite(wanted) || sitesList[0];
-      if (site) selectSite(site.slug);
+      var params = new URLSearchParams(location.search);
+      var hasRequestedSite = params.has("s");
+      var wanted = params.get("s") || "";
+      if (hasRequestedSite) {
+        var requested = findSite(wanted);
+        if (requested) selectSite(requested.slug);
+        else clearSiteSelection("Нет доступа к сайту «" + wanted + "». Выберите сайт, к которому у вас есть доступ.");
+      } else if (sitesList.length === 1) {
+        selectSite(sitesList[0].slug);
+      } else if (!sitesList.length) {
+        clearSiteSelection("У вас пока нет доступа ни к одному сайту. Обратитесь к владельцу платформы.");
+      } else {
+        clearSiteSelection("Выберите сайт, которым хотите управлять.");
+      }
     });
   }
 

@@ -232,6 +232,18 @@ async function main() {
       };
     })()`);
 
+    /* Для мастера ?s обязан открывать именно запрошенный slug. */
+    await goto("/admin.html?s=garant-avto");
+    await sleep(1000);
+    out.requestedSiteSelection = await evalJS(`({
+      selected: document.getElementById('site-select').value,
+      link: document.getElementById('site-link').getAttribute('href'),
+      brand: document.querySelector('.admin-brand').textContent.trim(),
+      messageHidden: document.getElementById('site-selection-message').hidden
+    })`);
+
+    await goto("/admin.html?s=go-serves");
+    await sleep(900);
     out.inviteLink = await evalJS(`(async () => {
       document.querySelector('[data-tab="sites"]').click();
       await new Promise((r) => setTimeout(r, 400));
@@ -327,34 +339,77 @@ async function main() {
       text: document.getElementById('stub-page').innerText.trim()
     })`);
 
-    /* Приглашение: владелец регистрируется по ссылке и попадает в свою панель */
+    /* У существующего владельца сайта A есть доступ к нему до приглашения B. */
     const inviteToken = (out.inviteLink.text.match(/t=([A-Za-z0-9_-]+)/) || [])[1];
+    out.preexistingOwner = await evalJS(`(async () => {
+      const email = 'owner2@example.com';
+      const signupResponse = await fetch('/auth/v1/signup', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: 'owner2-pass-12345' })
+      });
+      const session = await signupResponse.json();
+      /* bindEmail — мастер-операция: сначала входим мастером, затем
+         возвращаем сессию приглашённого владельца. */
+      const master = await GarantBackend.auth.signIn('${EMAIL}', '${PASSWORD}');
+      const bound = await GarantBackend.admin.bindEmail('garant-avto', email);
+      const adopted = await GarantBackend.auth.adopt(session);
+      return { signup: signupResponse.status, master: master.ok, bound: bound.ok, authenticated: adopted.ok };
+    })()`);
+
     await goto("/claim.html?t=" + inviteToken);
-    await waitFor(async () => (await evalJS('!document.getElementById("claim-form").hidden')) === true, 10000, 150);
+    await waitFor(async () => await evalJS('!document.getElementById("claim-form").hidden || !document.getElementById("claim-signed").hidden'), 10000, 150);
     out.claimSignup = await evalJS(`(async () => {
-      const set = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
-      set('claim-email', 'owner2@example.com');
-      set('claim-pass', 'owner2-pass-12345');
-      set('claim-pass2', 'owner2-pass-12345');
-      document.getElementById('claim-form').requestSubmit();
+      if (!document.getElementById('claim-signed').hidden) {
+        document.getElementById('claim-accept').click();
+      }
       const t0 = Date.now();
-      while (Date.now() - t0 < 8000) {
-        if (!document.getElementById('claim-done').hidden) break;
-        if (!document.getElementById('claim-signed').hidden) {
-          document.getElementById('claim-accept').click();
-        }
+      while (Date.now() - t0 < 8000 && document.getElementById('claim-done').hidden) {
         await new Promise((r) => setTimeout(r, 150));
       }
       return {
         done: !document.getElementById('claim-done').hidden,
         text: (document.getElementById('claim-done-text').textContent || '').trim(),
         siteLink: document.getElementById('claim-open-site').getAttribute('href'),
-        error: (document.getElementById('claim-error').textContent || '').trim()
+        adminLink: document.getElementById('claim-open-admin').getAttribute('href'),
+        error: (document.getElementById('claim-error2').textContent || '').trim()
       };
     })()`);
 
-    /* Новая учётка — владелец одного сайта, без прав мастера */
+    /* Ссылка после claim должна выбрать B, а не первый сайт A. */
+    await goto(out.claimSignup.adminLink);
+    await sleep(1600);
+    out.claimedSiteSelection = await evalJS(`({
+      sites: Array.from(document.getElementById('site-select').options).map((o) => o.value),
+      selected: document.getElementById('site-select').value,
+      siteParam: new URLSearchParams(location.search).get('s'),
+      siteLink: document.getElementById('site-link').getAttribute('href'),
+      brand: document.querySelector('.admin-brand').textContent.trim()
+    })`);
+
+    /* У владельца нескольких сайтов URL без ?s не выбирает первый молча. */
     await goto("/admin.html");
+    await sleep(1600);
+    out.missingSiteSelection = await evalJS(`({
+      selected: document.getElementById('site-select').value,
+      currentLink: document.getElementById('site-link').getAttribute('href'),
+      message: document.getElementById('site-selection-message').textContent.trim(),
+      bookings: document.getElementById('bookings-list').children.length,
+      disabled: document.querySelector('[data-tab="bookings"]').disabled
+    })`);
+
+    /* Неизвестный ?s тоже не подменяется первым доступным сайтом. */
+    await goto("/admin.html?s=missing-site");
+    await sleep(1600);
+    out.invalidSiteSelection = await evalJS(`({
+      selected: document.getElementById('site-select').value,
+      currentLink: document.getElementById('site-link').getAttribute('href'),
+      message: document.getElementById('site-selection-message').textContent.trim(),
+      bookings: document.getElementById('bookings-list').children.length,
+      disabled: document.querySelector('[data-tab="bookings"]').disabled
+    })`);
+
+    /* Новая учётка — владелец одного сайта, без прав мастера */
+    await goto("/admin.html?s=go-serves");
     await sleep(1600);
     out.ownerPanel = await evalJS(`({
       authHidden: document.getElementById('auth-screen').hidden,
@@ -363,6 +418,8 @@ async function main() {
       adminVisible: !document.getElementById('admin-app').hidden,
       session: localStorage.getItem('garant:session') ? 'yes' : 'no',
       sites: Array.from(document.getElementById('site-select').options).map((o) => o.value),
+      selected: document.getElementById('site-select').value,
+      siteParam: new URLSearchParams(location.search).get('s'),
       sitesTabHidden: document.getElementById('tab-btn-sites').hidden,
       accountsHidden: document.getElementById('accounts-box').hidden,
       inviteDisabled: document.getElementById('invite-btn').disabled,
