@@ -640,50 +640,6 @@ drop function if exists public.public_taken_days();
 drop function if exists public.create_booking(date, text, text, text);
 drop function if exists public.my_bookings(text);
 
-revoke all on function public.site_config(text) from public;
-revoke all on function public.create_booking(text, date, text, text, text) from public;
-revoke all on function public.my_bookings(text, text) from public;
-revoke all on function public.cancel_booking(uuid, text) from public;
-revoke all on function public.my_sites() from public;
-revoke all on function public.admin_create_site(text, jsonb, boolean) from public;
-revoke all on function public.admin_update_site(text, jsonb) from public;
-revoke all on function public.admin_set_published(text, boolean) from public;
-revoke all on function public.admin_delete_site(text) from public;
-revoke all on function public.admin_invite(text) from public;
-revoke all on function public.claim_site(text) from public;
-revoke all on function public.admin_bind_email(text, text) from public;
-revoke all on function public.admin_members(text) from public;
-revoke all on function public.admin_remove_member(text, text) from public;
-revoke all on function public.admin_bookings(text) from public;
-revoke all on function public.admin_delete_booking(uuid) from public;
-revoke all on function public.grant_master(text) from public;
-revoke all on function public.master_accounts() from public;
-revoke all on function public.master_block_account(text, boolean) from public;
-revoke all on function public.master_revoke_site_access(text, text) from public;
-revoke all on function public.master_delete_account(text) from public;
-
-grant execute on function public.site_config(text) to anon, authenticated;
-grant execute on function public.create_booking(text, date, text, text, text) to anon, authenticated;
-grant execute on function public.my_bookings(text, text) to anon, authenticated;
-grant execute on function public.cancel_booking(uuid, text) to anon, authenticated;
-grant execute on function public.my_sites() to authenticated;
-grant execute on function public.admin_create_site(text, jsonb, boolean) to authenticated;
-grant execute on function public.admin_update_site(text, jsonb) to authenticated;
-grant execute on function public.admin_set_published(text, boolean) to authenticated;
-grant execute on function public.admin_delete_site(text) to authenticated;
-grant execute on function public.admin_invite(text) to authenticated;
-grant execute on function public.claim_site(text) to authenticated;
-grant execute on function public.admin_bind_email(text, text) to authenticated;
-grant execute on function public.admin_members(text) to authenticated;
-grant execute on function public.admin_remove_member(text, text) to authenticated;
-grant execute on function public.admin_bookings(text) to authenticated;
-grant execute on function public.admin_delete_booking(uuid) to authenticated;
-grant execute on function public.grant_master(text) to authenticated;
-grant execute on function public.master_accounts() to authenticated;
-grant execute on function public.master_block_account(text, boolean) to authenticated;
-grant execute on function public.master_revoke_site_access(text, text) to authenticated;
-grant execute on function public.master_delete_account(text) to authenticated;
-
 -- ---------- Аккаунты: блокировка, отзыв доступа, удаление ----------
 -- Управлять может только главный админ (is_master). Свою учётку и других
 -- мастеров трогать нельзя: платформа не остаётся без владельца.
@@ -835,6 +791,54 @@ begin
   return true;
 end $$;
 
+-- ---------- Права на функции ----------
+-- Только после того, как все функции созданы: revoke/grant на
+-- несуществующую функцию — ошибка, и скрипт обрывается на ней.
+
+revoke all on function public.site_config(text) from public;
+revoke all on function public.create_booking(text, date, text, text, text) from public;
+revoke all on function public.my_bookings(text, text) from public;
+revoke all on function public.cancel_booking(uuid, text) from public;
+revoke all on function public.my_sites() from public;
+revoke all on function public.admin_create_site(text, jsonb, boolean) from public;
+revoke all on function public.admin_update_site(text, jsonb) from public;
+revoke all on function public.admin_set_published(text, boolean) from public;
+revoke all on function public.admin_delete_site(text) from public;
+revoke all on function public.admin_invite(text) from public;
+revoke all on function public.claim_site(text) from public;
+revoke all on function public.admin_bind_email(text, text) from public;
+revoke all on function public.admin_members(text) from public;
+revoke all on function public.admin_remove_member(text, text) from public;
+revoke all on function public.admin_bookings(text) from public;
+revoke all on function public.admin_delete_booking(uuid) from public;
+revoke all on function public.grant_master(text) from public;
+revoke all on function public.master_accounts() from public;
+revoke all on function public.master_block_account(text, boolean) from public;
+revoke all on function public.master_revoke_site_access(text, text) from public;
+revoke all on function public.master_delete_account(text) from public;
+
+grant execute on function public.site_config(text) to anon, authenticated;
+grant execute on function public.create_booking(text, date, text, text, text) to anon, authenticated;
+grant execute on function public.my_bookings(text, text) to anon, authenticated;
+grant execute on function public.cancel_booking(uuid, text) to anon, authenticated;
+grant execute on function public.my_sites() to authenticated;
+grant execute on function public.admin_create_site(text, jsonb, boolean) to authenticated;
+grant execute on function public.admin_update_site(text, jsonb) to authenticated;
+grant execute on function public.admin_set_published(text, boolean) to authenticated;
+grant execute on function public.admin_delete_site(text) to authenticated;
+grant execute on function public.admin_invite(text) to authenticated;
+grant execute on function public.claim_site(text) to authenticated;
+grant execute on function public.admin_bind_email(text, text) to authenticated;
+grant execute on function public.admin_members(text) to authenticated;
+grant execute on function public.admin_remove_member(text, text) to authenticated;
+grant execute on function public.admin_bookings(text) to authenticated;
+grant execute on function public.admin_delete_booking(uuid) to authenticated;
+grant execute on function public.grant_master(text) to authenticated;
+grant execute on function public.master_accounts() to authenticated;
+grant execute on function public.master_block_account(text, boolean) to authenticated;
+grant execute on function public.master_revoke_site_access(text, text) to authenticated;
+grant execute on function public.master_delete_account(text) to authenticated;
+
 -- ---------- Фото ----------
 -- Публичный bucket; путь объекта начинается со slug сайта: go-serves/hero.jpg.
 insert into storage.buckets (id, name, public)
@@ -886,3 +890,7 @@ create policy photos_delete on storage.objects
       )
     )
   );
+
+-- PostgREST держит схему в кэше: после DDL просим перечитать, иначе
+-- новые функции отвечают «Could not find the function ... in the schema cache».
+notify pgrst, 'reload schema';

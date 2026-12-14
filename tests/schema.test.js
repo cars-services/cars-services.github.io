@@ -66,3 +66,17 @@ test("drop не сносит функцию, созданную выше в то
     );
   }
 });
+
+test("права выдаются после создания функции, а не до него", () => {
+  /* revoke/grant на несуществующую функцию — ошибка, и SQL Editor
+     обрывает скрипт на ней: остальные функции просто не создаются.
+     Так пропали master_accounts и вся вкладка «Аккаунты». */
+  for (const ref of referenced) {
+    const same = created.filter((c) => key(c) === key(ref));
+    const lastCreate = Math.max.apply(null, same.map((c) => c.at));
+    assert.ok(
+      ref.at > lastCreate,
+      key(ref) + " получает права раньше своего create — скрипт упадёт"
+    );
+  }
+});
