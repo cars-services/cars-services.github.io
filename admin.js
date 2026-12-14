@@ -1216,7 +1216,13 @@
   });
 
   /* ---------- Инициализация ---------- */
-  Backend.auth.me().then(function (res) {
+  /* Ссылка подтверждения почты может вернуть в панель: токен во фрагменте
+     принимаем до проверки сессии, иначе человек увидит форму входа. */
+  Backend.auth.adoptFromUrl().then(function (adopted) {
+    if (adopted) return null;
+    return Backend.auth.me();
+  }).then(function (res) {
+    if (!res) { showAdmin(); return; }
     if (res.ok && res.data && res.data.authenticated) {
       showAdmin();
       return;

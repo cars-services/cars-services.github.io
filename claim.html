@@ -20,6 +20,12 @@
       <p class="eyebrow">Доступ к сайту</p>
       <h1>Ваш автосервис</h1>
 
+      <!-- Почта подтверждена, но приглашение не сохранилось -->
+      <div id="claim-welcome" hidden>
+        <p class="auth-hint">Почта подтверждена, вы вошли в аккаунт. Приглашение на сайт не сохранилось — откройте ссылку из письма владельца платформы ещё раз или войдите в панель.</p>
+        <a class="btn btn-primary btn-block" href="/admin.html">Перейти в панель</a>
+      </div>
+
       <!-- Ссылка неполная или уже использована -->
       <div id="claim-bad" hidden>
         <p class="auth-hint">Ссылка-приглашение недействительна или уже использована. Попросите владельца платформы создать новую.</p>
@@ -69,8 +75,8 @@
     </div>
   </div>
 
-  <script src="/backend-config.js" defer></script>
-  <script src="/backend.js" defer></script>
-  <script src="/claim.js" defer></script>
+  <script src="/backend-config.js?v=14" defer></script>
+  <script src="/backend.js?v=14" defer></script>
+  <script src="/claim.js?v=14" defer></script>
 </body>
 </html>

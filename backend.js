@@ -322,6 +322,24 @@ window.GarantBackend = (function () {
     });
   }
 
+  /* Supabase возвращает токены подтверждения email во фрагменте адреса
+     (#access_token=...). Забираем их в сессию и убираем из строки, чтобы
+     токен не остался в истории браузера. Возвращает true, если вход был. */
+  function adoptFromUrl() {
+    var raw = String(typeof location !== "undefined" ? location.hash : "").replace(/^#/, "");
+    if (!raw) return Promise.resolve(false);
+    var params = new URLSearchParams(raw);
+    var access = params.get("access_token");
+    if (!access) return Promise.resolve(false);
+    var data = {
+      access_token: access,
+      refresh_token: params.get("refresh_token") || "",
+      expires_in: Number(params.get("expires_in")) || 3600
+    };
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    return adopt(data).then(function (res) { return !!(res && res.ok); });
+  }
+
   function signOut() {
     var s = loadSession();
     var done = s
@@ -570,6 +588,7 @@ window.GarantBackend = (function () {
       signIn: signIn,
       signUp: signUp,
       adopt: adopt,
+      adoptFromUrl: adoptFromUrl,
       signOut: signOut,
       me: me,
       changePassword: changePassword,

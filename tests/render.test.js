@@ -95,9 +95,9 @@ test("иконка вкладки перекрашивается в цвет а�
 
   for (const page of ["index.html", "404.html"]) {
     assert.match(read(page), /rel="icon" href="\/favicon\.svg"/, page);
-    assert.match(read(page), /<script src="\/theme\.js\?v=13"/, page);
+    assert.match(read(page), /<script src="\/theme\.js\?v=\d+"/, page);
   }
-  assert.match(read("admin.html"), /<script src="theme\.js"><\/script>/);
+  assert.match(read("admin.html"), /<script src="theme\.js\?v=\d+"><\/script>/);
   assert.match(read("sw.js"), /"\/theme\.js"/);
 });
 
@@ -125,4 +125,34 @@ test("админка не подменяет запрошенный сайт п�
   assert.match(admin, /selectionSeq !== siteSelectionSeq/);
   const html = read("admin.html");
   assert.match(html, /id="site-selection-message"/);
+});
+
+test("токен из письма подтверждения забирается на любой странице", () => {
+  const backend = read("backend.js");
+  /* Один обработчик на всех: адрес возврата задаёт Supabase (Site URL),
+     поэтому страницу заранее знать нельзя. */
+  assert.match(backend, /function adoptFromUrl\(\)/);
+  assert.match(backend, /adoptFromUrl: adoptFromUrl/);
+  assert.match(backend, /history\.replaceState\(null, "", location\.pathname \+ location\.search\)/);
+
+  assert.match(read("app.js"), /Backend\.auth\.adoptFromUrl\(\)/);
+  assert.match(read("admin.js"), /Backend\.auth\.adoptFromUrl\(\)/);
+  assert.match(read("claim.js"), /Backend\.auth\.adoptFromUrl\(\)/);
+
+  /* После подтверждения почты на сайте человека ведут к приглашению. */
+  assert.match(read("app.js"), /if \(adopted\) \{\s*location\.replace\("\/claim\.html"\)/);
+});
+
+test("приглашение переживает переход по письму", () => {
+  const claim = read("claim.js");
+  assert.match(claim, /var INVITE_KEY = "garant:invite"/);
+  assert.match(claim, /rememberInvite\(token\)/);
+  assert.match(claim, /storedInvite\(\)/);
+  assert.match(claim, /token = new URLSearchParams\(location\.search\)\.get\("t"\) \|\| storedInvite\(\)/);
+  /* Принятое приглашение больше не висит в браузере. */
+  assert.match(claim, /function done\(slug\) \{\s*rememberInvite\(""\)/);
+
+  /* Вошедшему без токена — путь в панель, а не «ссылка недействительна». */
+  assert.match(read("claim.html"), /id="claim-welcome"/);
+  assert.match(claim, /if \(authed\) \{ show\("claim-welcome"\); return; \}/);
 });

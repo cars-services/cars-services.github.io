@@ -510,6 +510,73 @@ async function main() {
       return { before, blocked, afterRevoke, deleted: !find(), rowsAfter: rows().length };
     })()`);
 
+    /* Письмо подтверждения возвращает на Site URL, а не на claim.html:
+       приглашение должно пережить этот переход, а токен — не потеряться. */
+    out.emailConfirmReturn = await evalJS(`(async () => {
+      const master = await GarantBackend.auth.signIn('${EMAIL}', '${NEW_PASSWORD}');
+      const token = await GarantBackend.admin.invite('go-serves');
+      const inviteToken = token.ok ? token.data.token : '';
+      /* Шаг регистрации запомнил приглашение — как в claim.js. */
+      localStorage.setItem('garant:invite', inviteToken);
+      const signup = await fetch('/auth/v1/signup', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'owner3@example.com', password: 'owner3-pass-12345' })
+      });
+      const session = await signup.json();
+      return { master: master.ok, invite: !!inviteToken, signup: signup.status, access: session.access_token || '', refresh: session.refresh_token || '' };
+    })()`);
+
+    await goto("/#" + new URLSearchParams({
+      access_token: out.emailConfirmReturn.access,
+      refresh_token: out.emailConfirmReturn.refresh,
+      expires_in: "3600",
+      type: "signup"
+    }).toString());
+    await waitFor(async () => await evalJS('location.pathname === "/claim.html"'), 10000, 150);
+    await waitFor(async () => await evalJS('!document.getElementById("claim-signed").hidden'), 10000, 150);
+    out.emailConfirmReturn.landed = await evalJS(`({
+      path: location.pathname,
+      hash: location.hash,
+      who: document.getElementById('claim-who').textContent.trim()
+    })`);
+    out.emailConfirmReturn.accepted = await evalJS(`(async () => {
+      document.getElementById('claim-accept').click();
+      const t0 = Date.now();
+      while (Date.now() - t0 < 8000 && document.getElementById('claim-done').hidden) {
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      return {
+        done: !document.getElementById('claim-done').hidden,
+        text: (document.getElementById('claim-done-text').textContent || '').trim(),
+        inviteCleared: !localStorage.getItem('garant:invite')
+      };
+    })()`);
+
+    /* Приглашение уже принято, токена нет — вошедшему показываем путь
+       в панель, а не «ссылка недействительна». */
+    await goto("/claim.html");
+    await waitFor(async () => await evalJS('!document.getElementById("claim-welcome").hidden || !document.getElementById("claim-bad").hidden'), 8000, 150);
+    out.claimWithoutInvite = await evalJS(`({
+      welcome: !document.getElementById('claim-welcome').hidden,
+      bad: !document.getElementById('claim-bad').hidden,
+      panelLink: document.querySelector('#claim-welcome a').getAttribute('href')
+    })`);
+
+    /* Токен из письма, открытый прямо в панели, тоже даёт вход. */
+    await evalJS(`localStorage.removeItem('garant:session')`);
+    await goto("/admin.html#" + new URLSearchParams({
+      access_token: out.emailConfirmReturn.access,
+      refresh_token: out.emailConfirmReturn.refresh,
+      expires_in: "3600",
+      type: "signup"
+    }).toString());
+    await waitFor(async () => await evalJS('!document.getElementById("admin-app").hidden'), 10000, 150);
+    out.adminEmailConfirm = await evalJS(`({
+      adminVisible: !document.getElementById('admin-app').hidden,
+      hash: location.hash,
+      session: !!localStorage.getItem('garant:session')
+    })`);
+
     /* Вёрстка панели: все вкладки должны быть видны целиком */
     out.layout = {};
     for (const [label, w, h] of [["390", 390, 844], ["320", 320, 700], ["1440", 1440, 900]]) {

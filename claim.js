@@ -6,12 +6,15 @@
 
   var Backend = window.GarantBackend;
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  /* Приглашение переживает письмо: Supabase может вернуть человека не на
+     эту страницу, а на Site URL, и ?t=... тогда теряется. */
+  var INVITE_KEY = "garant:invite";
   var token = "";
   var adopted = false;
 
   function $(id) { return document.getElementById(id); }
   function show(id) {
-    ["claim-bad", "claim-form", "claim-signed", "claim-done", "claim-confirm"].forEach(function (x) {
+    ["claim-bad", "claim-form", "claim-signed", "claim-done", "claim-confirm", "claim-welcome"].forEach(function (x) {
       var el = $(x);
       if (el) el.hidden = x !== id;
     });
@@ -25,22 +28,25 @@
   /* Supabase после подтверждения email возвращает токены в #hash —
      забираем их в сессию и прячем из адресной строки. */
   function adoptHash() {
-    var raw = String(location.hash || "").replace(/^#/, "");
-    if (!raw) return Promise.resolve(false);
-    var params = new URLSearchParams(raw);
-    var access = params.get("access_token");
-    if (!access) return Promise.resolve(false);
-    adopted = true;
-    var data = {
-      access_token: access,
-      refresh_token: params.get("refresh_token") || "",
-      expires_in: Number(params.get("expires_in")) || 3600
-    };
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-    return Backend.auth.adopt(data).then(function () { return true; });
+    return Backend.auth.adoptFromUrl().then(function (ok) {
+      adopted = ok;
+      return ok;
+    });
+  }
+
+  function rememberInvite(value) {
+    try {
+      if (value) localStorage.setItem(INVITE_KEY, value);
+      else localStorage.removeItem(INVITE_KEY);
+    } catch (e) {}
+  }
+
+  function storedInvite() {
+    try { return localStorage.getItem(INVITE_KEY) || ""; } catch (e) { return ""; }
   }
 
   function done(slug) {
+    rememberInvite("");
     var siteLink = "/" + slug + "/";
     $("claim-open-admin").href = "/admin.html?s=" + encodeURIComponent(slug);
     $("claim-open-site").href = siteLink;
@@ -82,6 +88,7 @@
     btn.disabled = true;
     btn.textContent = "Создаём…";
 
+    rememberInvite(token);
     var redirect = location.origin + "/claim.html?t=" + encodeURIComponent(token);
     Backend.auth.signUp(email, pass, redirect).then(function (res) {
       btn.disabled = false;
@@ -104,7 +111,7 @@
   });
 
   /* ---------- Старт ---------- */
-  token = new URLSearchParams(location.search).get("t") || "";
+  token = new URLSearchParams(location.search).get("t") || storedInvite();
 
   if (!Backend.configured()) {
     show("claim-bad");
@@ -112,7 +119,15 @@
   }
 
   adoptHash().then(function () {
-    if (!token) { show("claim-bad"); return; }
+    if (!token) {
+      /* Токена нет: либо ссылка неполная, либо человек подтвердил почту,
+         но приглашение не сохранилось. Вошедшему показываем путь в панель. */
+      return Backend.auth.me().then(function (res) {
+        var authed = res.ok && res.data && res.data.authenticated;
+        if (authed) { show("claim-welcome"); return; }
+        show("claim-bad");
+      });
+    }
     return Backend.auth.me().then(function (res) {
       var authed = res.ok && res.data && res.data.authenticated;
       if (!authed) { show("claim-form"); return; }

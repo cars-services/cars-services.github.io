@@ -898,14 +898,6 @@
   buildDays();
   renderBookings();
   showScreen(currentScreenName(), { hash: false });
-  if (SITE_SLUG) {
-    loadConfig();
-    loadMyBookings();
-  } else {
-    /* Корень домена — не сайт. */
-    document.documentElement.setAttribute("data-config", "ready");
-    showPlainStub();
-  }
   booted = true;
 
   if ("serviceWorker" in navigator) {
@@ -913,4 +905,22 @@
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
     });
   }
+
+  /* Ссылка подтверждения email может вернуть на любую страницу: Supabase
+     подставляет Site URL, если redirect_to не разрешён. Токен во фрагменте
+     забираем в сессию и уводим человека туда, где его ждут. */
+  Backend.auth.adoptFromUrl().then(function (adopted) {
+    if (adopted) {
+      location.replace("/claim.html");
+      return;
+    }
+    if (SITE_SLUG) {
+      loadConfig();
+      loadMyBookings();
+    } else {
+      /* Корень домена — не сайт. */
+      document.documentElement.setAttribute("data-config", "ready");
+      showPlainStub();
+    }
+  });
 })();

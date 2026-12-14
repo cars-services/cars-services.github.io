@@ -52,6 +52,13 @@ select id, true from auth.users where email = 'owner@example.com'
 on conflict (user_id) do update set is_master = true;
 ```
 
+6. **Authentication → URL Configuration** — иначе письма ведут на `http://localhost:3000`:
+
+   - **Site URL**: `https://cars-services.github.io`
+   - **Redirect URLs**: добавьте `https://cars-services.github.io/**` и `http://localhost:3000/**` (для локальных проверок).
+
+   Supabase подставляет Site URL, если адрес возврата не в списке разрешённых. Признак: после подтверждения почты браузер открывает `localhost:3000/#access_token=...` — локальный сервер, которого у владельца нет. Код забирает токен из адреса на любой странице (`Backend.auth.adoptFromUrl`), но правильный адрес возврата всё равно нужен: без него письма о сбросе пароля тоже уводят не туда.
+
 Anon-ключ **не секретный**, он лежит в исходниках — так и задумано. `service_role` в файл не вставляйте: он обходит RLS.
 
 ## Второй автосервис
