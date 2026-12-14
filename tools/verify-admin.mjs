@@ -98,6 +98,13 @@ async function main() {
     await goto("/admin.html");
 
     out.loginVisibleFirst = await evalJS("!document.getElementById('login-form').hidden");
+    out.pwa = await evalJS(`(async () => ({
+      manifest: !!document.querySelector('link[rel="manifest"]'),
+      installButton: !!document.getElementById('admin-install-btn'),
+      serviceWorker: 'serviceWorker' in navigator
+    }))()`);
+    const installability = await send("Page.getInstallabilityErrors");
+    out.pwa.installabilityErrors = installability.result?.installabilityErrors || [];
     out.forgotFlow = await evalJS(`(async () => {
       document.getElementById('forgot-btn').click();
       await new Promise((r) => setTimeout(r, 50));
@@ -616,6 +623,25 @@ async function main() {
       const shot = await send("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(path.join(SHOTS, `admin-${label}.png`), Buffer.from(shot.result.data, "base64"));
     }
+
+    /* Офлайн-оболочка панели: после регистрации service worker страница
+       входа должна открыться без сети. */
+    await send("Emulation.setDeviceMetricsOverride", { width: 1024, height: 900, deviceScaleFactor: 1, mobile: false });
+    await goto("/admin.html");
+    await waitFor(async () => {
+      return await evalJS("navigator.serviceWorker ? navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller) : false") === true;
+    }, 15000, 300);
+    await evalJS("localStorage.removeItem('garant:session')");
+    await send("Network.enable");
+    await send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await send("Page.navigate", { url: BASE + "/admin.html?offline=1" });
+    await waitFor(async () => (await evalJS("document.readyState")) === "complete", 10000, 200);
+    out.offlineAdmin = await evalJS(`({
+      authVisible: !document.getElementById('auth-screen').hidden,
+      title: document.title,
+      hasLogin: !!document.getElementById('login-form')
+    })`);
+    await send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
     out.consoleErrors = consoleErrors.slice(0, 10);
     console.log(JSON.stringify(out, null, 2));

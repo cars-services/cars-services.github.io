@@ -3,10 +3,14 @@
    (/garant-avto/, /go-serves/, ...), поэтому закэшированная страница легко
    показала бы чужой автосервис. Запросы к Supabase тоже не кэшируем:
    заявки и данные сайта должны быть свежими. */
-const CACHE = "garant-shell-v20";
+const CACHE = "garant-shell-v21";
 
 const PRECACHE = [
   "/styles.css",
+  "/admin.html",
+  "/admin-manifest.webmanifest",
+  "/admin.css",
+  "/admin.js",
   "/backend-config.js",
   "/backend.js",
   "/theme.js",
@@ -51,13 +55,28 @@ self.addEventListener("fetch", (event) => {
   const isGoogleFont = /\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (url.origin !== location.origin && !isGoogleFont) return;
 
-  /* Страницы, панель и регистрация — всегда из сети: содержимое зависит
+  /* Панель — устанавливаемое приложение: её оболочку держим в кэше,
+     чтобы вход открывался и без сети. Данные всё равно только из сети. */
+  if (req.mode === "navigate" && url.pathname === "/admin.html") {
+    event.respondWith(
+      fetch(req).catch(function () {
+        return caches.match("/admin.html").then(function (cached) {
+          return cached || new Response("Нет сети", {
+            status: 503,
+            headers: { "Content-Type": "text/plain; charset=utf-8" }
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  /* Страницы сайтов и регистрация — всегда из сети: содержимое зависит
      от адреса и от того, кто вошёл. */
   if (
     req.mode === "navigate" ||
     url.pathname.endsWith(".html") ||
     url.pathname === "/" ||
-    url.pathname.endsWith("/admin.js") ||
     url.pathname.endsWith("/claim.js")
   ) {
     event.respondWith(fetch(req));
@@ -76,7 +95,7 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req, { ignoreSearch: true }))
     );
     return;
   }

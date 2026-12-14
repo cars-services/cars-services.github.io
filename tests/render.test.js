@@ -211,3 +211,28 @@ test("восстановление пароля: письмо и установ�
   assert.match(backend, /function setPassword\(next\)/);
   assert.match(backend, /requestPasswordReset: requestPasswordReset/);
 });
+
+test("админка — устанавливаемое PWA со своим манифестом", () => {
+  const html = read("admin.html");
+  assert.match(html, /rel="manifest" href="\/admin-manifest\.webmanifest"/);
+  assert.match(html, /id="admin-install-btn"/);
+  assert.match(html, /apple-touch-icon/);
+
+  const manifest = JSON.parse(read("admin-manifest.webmanifest"));
+  assert.equal(manifest.start_url, "./admin.html");
+  assert.equal(manifest.scope, "./admin.html");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.some((i) => i.sizes === "192x192"));
+  assert.ok(manifest.icons.some((i) => i.sizes === "512x512"));
+
+  const admin = read("admin.js");
+  assert.match(admin, /beforeinstallprompt/);
+  assert.match(admin, /adminInstallBtn/);
+  assert.match(admin, /navigator\.serviceWorker\.register\("\/sw\.js", \{ scope: "\/" \}\)/);
+
+  const sw = read("sw.js");
+  assert.match(sw, /"\/admin\.html"/);
+  assert.match(sw, /"\/admin-manifest\.webmanifest"/);
+  assert.match(sw, /url\.pathname === "\/admin\.html"/);
+  assert.match(sw, /caches\.match\(req, \{ ignoreSearch: true \}\)/);
+});

@@ -1352,6 +1352,36 @@
     });
   });
 
+  /* ---------- Установка панели как приложения ---------- */
+  var adminInstallPrompt = null;
+  var adminInstallBtn = $("admin-install-btn");
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    adminInstallPrompt = e;
+    if (adminInstallBtn) adminInstallBtn.hidden = false;
+  });
+
+  window.addEventListener("appinstalled", function () {
+    adminInstallPrompt = null;
+    if (adminInstallBtn) adminInstallBtn.hidden = true;
+  });
+
+  if (adminInstallBtn) {
+    adminInstallBtn.addEventListener("click", function () {
+      if (!adminInstallPrompt) return;
+      adminInstallPrompt.prompt();
+      adminInstallPrompt.userChoice.then(function () {
+        adminInstallPrompt = null;
+        adminInstallBtn.hidden = true;
+      });
+    });
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+  }
+
   /* ---------- Инициализация ---------- */
   /* Ссылка подтверждения почты может вернуть в панель: токен во фрагменте
      принимаем до проверки сессии, иначе человек увидит форму входа. */

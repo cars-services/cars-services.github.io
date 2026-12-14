@@ -12,6 +12,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/admin-manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="admin.css?v=17">
 </head>
 <body>
@@ -78,6 +80,7 @@
           <button class="tab" role="tab" aria-selected="false" aria-controls="tab-access" data-tab="access" type="button">Доступ</button>
         </nav>
         <div class="admin-actions">
+          <button class="btn btn-ghost btn-sm" id="admin-install-btn" type="button" hidden>Установить</button>
           <a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">Открыть сайт</a>
           <button class="btn btn-ghost btn-sm" id="logout-btn" type="button">Выйти</button>
         </div>
@@ -301,6 +304,6 @@
   <script src="backend-config.js?v=14"></script>
   <script src="backend.js?v=15"></script>
   <script src="theme.js?v=14"></script>
-  <script src="admin.js?v=17"></script>
+  <script src="admin.js?v=18"></script>
 </body>
 </html>
