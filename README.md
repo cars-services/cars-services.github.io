@@ -14,6 +14,7 @@ admin.html, admin.js              панель: заявки, услуги, да
 backend.js                        Supabase REST/Auth/Storage без SDK; slug берётся из адреса
 backend-config.js                 адрес проекта и публичный anon-ключ
 supabase/schema.sql               таблицы, RLS, функции, bucket для фото
+supabase/upgrade-security.sql      догоняющая миграция для уже созданной базы
 tools/mock-supabase.mjs           локальная заглушка Supabase для проверок
 tools/build-404.mjs               собирает 404.html из index.html (npm run build:404)
 ```
@@ -59,7 +60,7 @@ on conflict (user_id) do update set is_master = true;
 
    Supabase подставляет Site URL, если адрес возврата не в списке разрешённых. Признак: после подтверждения почты браузер открывает `localhost:3000/#access_token=...` — локальный сервер, которого у владельца нет. Код забирает токен из адреса на любой странице (`Backend.auth.adoptFromUrl`), но правильный адрес возврата всё равно нужен: без него письма о сбросе пароля тоже уводят не туда.
 
-Если панель пишет `Could not find the function public.<имя> ... in the schema cache` — в базе нет свежих функций: примените `supabase/schema.sql` заново (файл идемпотентен). Ошибка приходит от PostgREST, а не от сайта.
+Если панель пишет `Could not find the function public.<имя> ... in the schema cache` — в базе нет свежих функций: примените `supabase/schema.sql` заново (файл идемпотентен) или, если база уже была создана, `supabase/upgrade-security.sql` — это только новые функции, колонки и политики. Ошибка приходит от PostgREST, а не от сайта.
 
 Anon-ключ **не секретный**, он лежит в исходниках — так и задумано. `service_role` в файл не вставляйте: он обходит RLS.
 
