@@ -149,7 +149,8 @@
   var siteSelectionSeq = 0;
 
   /* ---------- Табы ---------- */
-  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tabs [role='tab']"));
+  var desktopTabs = Array.prototype.slice.call(document.querySelectorAll(".tabs [role='tab']"));
+  var tabs = desktopTabs.concat(Array.prototype.slice.call(document.querySelectorAll(".mobile-tabs [role='tab']")));
   function activateTab(name) {
     tabs.forEach(function (t) {
       var active = t.getAttribute("data-tab") === name;
@@ -164,11 +165,11 @@
   });
   document.querySelector(".tabs").addEventListener("keydown", function (e) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    var idx = tabs.indexOf(document.activeElement);
+    var idx = desktopTabs.indexOf(document.activeElement);
     if (idx === -1) return;
-    var next = e.key === "ArrowRight" ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
-    tabs[next].focus();
-    activateTab(tabs[next].getAttribute("data-tab"));
+    var next = e.key === "ArrowRight" ? (idx + 1) % desktopTabs.length : (idx - 1 + desktopTabs.length) % desktopTabs.length;
+    desktopTabs[next].focus();
+    activateTab(desktopTabs[next].getAttribute("data-tab"));
   });
 
   /* ---------- Заявки ---------- */
@@ -609,8 +610,11 @@
     var status = $("site-status");
     status.textContent = site.published ? "опубликован" : "черновик";
     status.className = "sitebar-status" + (site.published ? "" : " is-draft");
-    var brandEl = document.querySelector(".admin-brand");
-    if (brandEl) brandEl.textContent = siteLabel(site);
+    var siteName = $("site-name");
+    if (siteName) {
+      var siteData = site.data || {};
+      siteName.textContent = (siteData.name && String(siteData.name).trim()) || site.slug;
+    }
     var pub = $("publish-btn");
     pub.hidden = currentRole !== "master";
     pub.textContent = site.published ? "Скрыть сайт" : "Опубликовать";

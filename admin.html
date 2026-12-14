@@ -17,7 +17,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/admin-manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="admin.css?v=18">
+  <link rel="stylesheet" href="admin.css?v=21">
 </head>
 <body>
   <!-- Экран входа -->
@@ -87,7 +87,6 @@
         </nav>
         <div class="admin-actions">
           <button class="btn btn-ghost btn-sm" id="admin-install-btn" type="button" hidden>Установить</button>
-          <a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">Открыть сайт</a>
           <button class="btn btn-ghost btn-sm" id="logout-btn" type="button">Выйти</button>
         </div>
       </div>
@@ -95,6 +94,7 @@
 
     <div class="sitebar" id="site-bar" hidden>
       <label class="sitebar-label" for="site-select">Сайт</label>
+      <span class="sitebar-name" id="site-name"></span>
       <select class="input sitebar-select" id="site-select"></select>
       <a class="sitebar-link" id="site-link" href="/" target="_blank" rel="noopener">Открыть сайт</a>
       <span class="sitebar-status" id="site-status"></span>
@@ -106,7 +106,10 @@
       <!-- Заявки -->
       <section class="tab-panel" id="tab-bookings" role="tabpanel" aria-labelledby="tab-bookings" tabindex="0">
         <div class="panel-head">
-          <h2>Заявки</h2>
+          <div class="panel-head-text">
+            <h2>Заявки</h2>
+            <p class="panel-sub">Кто и когда приедет</p>
+          </div>
           <button class="btn btn-ghost btn-sm" id="refresh-bookings" type="button">Обновить</button>
         </div>
         <p class="tab-note">Все заявки с сайта, включая отправленные с других устройств.</p>
@@ -117,7 +120,10 @@
       <!-- Услуги -->
       <section class="tab-panel" id="tab-services" role="tabpanel" aria-labelledby="tab-services" hidden>
         <div class="panel-head">
-          <h2>Услуги</h2>
+          <div class="panel-head-text">
+            <h2>Услуги</h2>
+            <p class="panel-sub">Прайс и длительность</p>
+          </div>
         </div>
         <div id="services-editor"></div>
         <button class="btn btn-ghost" id="add-service" type="button">Добавить услугу</button>
@@ -130,7 +136,10 @@
       <!-- Данные -->
       <section class="tab-panel" id="tab-data" role="tabpanel" aria-labelledby="tab-data" hidden>
         <div class="panel-head">
-          <h2>Данные</h2>
+          <div class="panel-head-text">
+            <h2>Данные</h2>
+            <p class="panel-sub">Контакты и информация</p>
+          </div>
         </div>
         <form id="data-form" novalidate>
           <div class="field">
@@ -172,7 +181,10 @@
       <!-- Оформление -->
       <section class="tab-panel" id="tab-design" role="tabpanel" aria-labelledby="tab-design" hidden>
         <div class="panel-head">
-          <h2>Оформление</h2>
+          <div class="panel-head-text">
+            <h2>Оформление</h2>
+            <p class="panel-sub">Фото и цвет сайта</p>
+          </div>
         </div>
         <form id="design-form" novalidate>
           <div class="field">
@@ -200,7 +212,10 @@
       <!-- Сайты: мастер-панель -->
       <section class="tab-panel" id="tab-sites" role="tabpanel" aria-labelledby="tab-sites" hidden>
         <div class="panel-head">
-          <h2>Сайты</h2>
+          <div class="panel-head-text">
+            <h2>Сайты</h2>
+            <p class="panel-sub">Ваши площадки</p>
+          </div>
           <button class="btn btn-ghost btn-sm" id="refresh-sites" type="button">Обновить</button>
         </div>
         <p class="tab-note">Каждый сайт — отдельный автосервис: свой адрес, услуги, фото и заявки. Созданный сайт открывается по адресу <code>/адрес/</code>.</p>
@@ -281,7 +296,10 @@
 
       <section class="tab-panel" id="tab-access" role="tabpanel" aria-labelledby="tab-access" hidden>
         <div class="panel-head">
-          <h2>Доступ</h2>
+          <div class="panel-head-text">
+            <h2>Доступ</h2>
+            <p class="panel-sub">Пароль и безопасность</p>
+          </div>
         </div>
         <p class="tab-note">Пароль хранится на сервере в виде хеша. После смены пароля остальные сеансы завершаются.</p>
         <form id="password-form" novalidate>
@@ -305,11 +323,38 @@
         </form>
       </section>
     </main>
+
+    <nav class="mobile-tabs" role="tablist" aria-label="Разделы панели">
+      <button class="mobile-tab" role="tab" aria-selected="true" aria-controls="tab-bookings" data-tab="bookings" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 9h16M8 13h2M14 13h2M8 17h2"/></svg>
+        <span>Заявки</span>
+      </button>
+      <button class="mobile-tab" role="tab" aria-selected="false" aria-controls="tab-services" data-tab="services" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.8 3.8z"/></svg>
+        <span>Услуги</span>
+      </button>
+      <button class="mobile-tab" role="tab" aria-selected="false" aria-controls="tab-data" data-tab="data" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M9 13h1M9 17h1M14 9h1M14 13h1M14 17h1"/></svg>
+        <span>Данные</span>
+      </button>
+      <button class="mobile-tab" role="tab" aria-selected="false" aria-controls="tab-design" data-tab="design" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor" stroke="none"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.7 1.7-1.7H16c3.1 0 5.6-2.5 5.6-5.6C21.9 6 17.5 2 12 2z"/></svg>
+        <span>Стиль</span>
+      </button>
+      <button class="mobile-tab" role="tab" aria-selected="false" aria-controls="tab-sites" data-tab="sites" type="button" id="mobile-tab-sites" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg>
+        <span>Сайты</span>
+      </button>
+      <button class="mobile-tab" role="tab" aria-selected="false" aria-controls="tab-access" data-tab="access" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="8" r="2.5"/><path d="M16 15c2.8.2 5 2.2 5 5"/></svg>
+        <span>Доступ</span>
+      </button>
+    </nav>
   </div>
 
   <script src="backend-config.js?v=14"></script>
   <script src="backend.js?v=15"></script>
   <script src="theme.js?v=14"></script>
-  <script src="admin.js?v=19"></script>
+  <script src="admin.js?v=22"></script>
 </body>
 </html>

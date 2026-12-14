@@ -614,14 +614,30 @@ async function main() {
           const r = el.getBoundingClientRect();
           return r.height > 0 && r.height < (vw < 760 ? 36 : 30);
         }).map((el) => el.textContent.trim());
+        const overflowing = Array.from(document.querySelectorAll('body *')).filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && (r.right > vw + 1 || r.left < -1);
+        }).slice(0, 6).map((el) => el.tagName + '.' + el.className);
         return {
           overflowX: document.documentElement.scrollWidth > vw + 1,
           clippedTabs: clipped,
-          smallButtons: small
+          smallButtons: small,
+          overflowing
         };
       })()`);
       const shot = await send("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(path.join(SHOTS, `admin-${label}.png`), Buffer.from(shot.result.data, "base64"));
+
+      /* Все разделы на телефоне: проверяем, что карточки не разъезжаются. */
+      if (label === "390") {
+        for (const name of ["services", "data", "design", "access"]) {
+          await evalJS(`document.querySelector('.mobile-tab[data-tab="${name}"]').click()`);
+          await new Promise((r) => setTimeout(r, 80));
+          const s2 = await send("Page.captureScreenshot", { format: "png" });
+          fs.writeFileSync(path.join(SHOTS, `admin-390-${name}.png`), Buffer.from(s2.result.data, "base64"));
+        }
+        await evalJS(`document.querySelector('.mobile-tab[data-tab="bookings"]').click()`);
+      }
     }
 
     /* Офлайн-оболочка панели: после регистрации service worker страница

@@ -217,6 +217,9 @@ test("админка — устанавливаемое PWA со своим ма
   assert.match(html, /rel="manifest" href="\/admin-manifest\.webmanifest"/);
   assert.match(html, /id="admin-install-btn"/);
   assert.match(html, /id="admin-install-auth"/);
+  assert.match(html, /class="mobile-tabs"/);
+  assert.match(html, /data-tab="bookings"/);
+  assert.match(html, /class="panel-sub"/);
   assert.match(html, /apple-mobile-web-app-capable" content="yes"/);
   assert.match(html, /apple-mobile-web-app-title" content="Панель"/);
   assert.match(html, /apple-touch-icon/);
