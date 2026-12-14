@@ -206,8 +206,15 @@ async function main() {
         phone.value = '+7 (900) 123-45-67';
         phone.dispatchEvent(new Event('input', { bubbles: true }));
         const reason = document.getElementById('reason');
-        reason.value = reason.options[1] ? reason.options[1].value : reason.value;
+        /* «Другое»: текстовое поле появляется и убирается вместе с выбором. */
+        reason.value = 'other';
         reason.dispatchEvent(new Event('change', { bubbles: true }));
+        out.otherFieldShown = !document.getElementById('reason-other-field').hidden;
+        document.getElementById('reason-other').value = 'Покраска бампера';
+        out.otherFieldFilled = document.getElementById('reason-other').value.length > 0;
+        reason.value = reason.options[1] ? reason.options[1].value : '';
+        reason.dispatchEvent(new Event('change', { bubbles: true }));
+        out.otherFieldHidden = document.getElementById('reason-other-field').hidden;
         document.getElementById('booking-form').requestSubmit();
 
         out.confirmVisible = await waitFor(() => !document.getElementById('confirm').hidden);

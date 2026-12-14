@@ -1180,8 +1180,35 @@
     $("admin-app").hidden = true;
     $("auth-screen").hidden = false;
     $("login-form").hidden = false;
+    $("forgot-form").hidden = true;
+    $("reset-form").hidden = true;
     var target = $("login-email") || $("login-pass");
     if (target) target.focus({ preventScroll: true });
+  }
+
+  function showForgotForm() {
+    $("admin-app").hidden = true;
+    $("auth-screen").hidden = false;
+    $("login-form").hidden = true;
+    $("reset-form").hidden = true;
+    $("forgot-form").hidden = false;
+    var email = $("forgot-email");
+    if (email) {
+      if (!email.value) email.value = $("login-email").value || "";
+      email.focus({ preventScroll: true });
+    }
+  }
+
+  /* По ссылке из письма Supabase возвращает сессию с type=recovery:
+     показываем форму нового пароля вместо панели. */
+  function showResetForm() {
+    $("admin-app").hidden = true;
+    $("auth-screen").hidden = false;
+    $("login-form").hidden = true;
+    $("forgot-form").hidden = true;
+    $("reset-form").hidden = false;
+    var pass = $("reset-pass");
+    if (pass) pass.focus({ preventScroll: true });
   }
 
   /* Настройки живут на сервере: без этой загрузки формы показали бы
@@ -1240,6 +1267,7 @@
       if (res.ok) {
         $("login-form").reset();
         showError("login-error", "");
+        try { sessionStorage.removeItem("garant:recovery"); } catch (e) {}
         showAdmin();
         return;
       }
@@ -1258,15 +1286,94 @@
     });
   });
 
+  $("forgot-btn").addEventListener("click", function () {
+    showError("forgot-error", "");
+    $("forgot-status").textContent = "";
+    showForgotForm();
+  });
+
+  $("forgot-back").addEventListener("click", function () {
+    showError("forgot-error", "");
+    $("forgot-status").textContent = "";
+    showAuth();
+  });
+
+  $("forgot-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = ($("forgot-email").value || "").trim();
+    showError("forgot-error", "");
+    $("forgot-status").textContent = "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showError("forgot-error", "Проверьте email.");
+      return;
+    }
+    var btn = this.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    Backend.auth.requestPasswordReset(email, location.origin + "/admin.html").then(function (res) {
+      if (btn) btn.disabled = false;
+      if (!res.ok) {
+        showError("forgot-error", apiError(res, "Не удалось отправить письмо."));
+        return;
+      }
+      showStatus("forgot-status", "Письмо отправлено. Проверьте почту.", 6000);
+    }).catch(function () {
+      if (btn) btn.disabled = false;
+      showError("forgot-error", offlineError());
+    });
+  });
+
+  $("reset-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var pass = $("reset-pass").value;
+    var pass2 = $("reset-pass2").value;
+    showError("reset-error", "");
+    if (pass.length < PASSWORD_MIN) {
+      showError("reset-error", "Пароль короче " + PASSWORD_MIN + " символов.");
+      return;
+    }
+    if (pass !== pass2) {
+      showError("reset-error", "Пароли не совпадают.");
+      return;
+    }
+    var btn = this.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    Backend.auth.setPassword(pass).then(function (res) {
+      if (btn) btn.disabled = false;
+      if (!res.ok) {
+        showError("reset-error", apiError(res, "Не удалось сохранить пароль."));
+        return;
+      }
+      $("reset-form").reset();
+      try { sessionStorage.removeItem("garant:recovery"); } catch (e) {}
+      showAdmin();
+    }).catch(function () {
+      if (btn) btn.disabled = false;
+      showError("reset-error", offlineError());
+    });
+  });
+
   /* ---------- Инициализация ---------- */
   /* Ссылка подтверждения почты может вернуть в панель: токен во фрагменте
      принимаем до проверки сессии, иначе человек увидит форму входа. */
+  var recoveryLink = false;
+  try {
+    recoveryLink = new URLSearchParams(String(location.hash || "").replace(/^#/, "")).get("type") === "recovery";
+  } catch (e) {}
+
   Backend.auth.adoptFromUrl().then(function (adopted) {
+    if (adopted && recoveryLink) {
+      try { sessionStorage.setItem("garant:recovery", "1"); } catch (e) {}
+      showResetForm();
+      return null;
+    }
     if (adopted) return null;
     return Backend.auth.me();
   }).then(function (res) {
     if (!res) { showAdmin(); return; }
     if (res.ok && res.data && res.data.authenticated) {
+      var pendingReset = false;
+      try { pendingReset = sessionStorage.getItem("garant:recovery") === "1"; } catch (e) {}
+      if (pendingReset) { showResetForm(); return; }
       showAdmin();
       return;
     }

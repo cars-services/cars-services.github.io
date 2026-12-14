@@ -377,6 +377,7 @@
     } else {
       placeholder.selected = true;
     }
+    syncReasonOther();
   }
 
   function applySettings(s) {
@@ -702,10 +703,26 @@
   /* ---------- Отправка формы ---------- */
   var form = $("booking-form");
   var reasonInput = $("reason");
+  var reasonOtherField = $("reason-other-field");
+  var reasonOtherInput = $("reason-other");
 
   function showFieldError(id, show) {
     var err = $(id);
     if (err) err.hidden = !show;
+  }
+
+  /* Пункт «Другое» — единственный, где нужен текст от клиента. */
+  function otherReasonSelected() {
+    return !!(reasonInput && reasonInput.value === "other");
+  }
+
+  function syncReasonOther() {
+    if (!reasonOtherField) return;
+    reasonOtherField.hidden = !otherReasonSelected();
+    if (!otherReasonSelected()) {
+      showFieldError("reason-other-error", false);
+      if (reasonOtherInput) reasonOtherInput.classList.remove("is-invalid");
+    }
   }
 
   if (reasonInput) {
@@ -713,6 +730,7 @@
       var ok = !!reasonInput.value;
       reasonInput.classList.toggle("is-invalid", !ok);
       showFieldError("reason-error", !ok);
+      syncReasonOther();
     });
   }
 
@@ -742,11 +760,23 @@
         if (reasonInput) reasonInput.classList.remove("is-invalid");
       }
 
+      var otherText = reasonOtherInput ? reasonOtherInput.value.trim() : "";
+      if (otherReasonSelected() && otherText.length < 3) {
+        showFieldError("reason-other-error", true);
+        if (reasonOtherInput) reasonOtherInput.classList.add("is-invalid");
+        ok = false;
+      } else if (otherReasonSelected()) {
+        showFieldError("reason-other-error", false);
+        if (reasonOtherInput) reasonOtherInput.classList.remove("is-invalid");
+      }
+
       if (!ok) {
         if (!selectedDate && daysWrap) {
           window.scrollTo({ top: daysWrap.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" });
         } else if (phoneInput && !isValidPhone(phoneInput.value)) {
           phoneInput.focus();
+        } else if (otherReasonSelected() && reasonOtherInput && otherText.length < 3) {
+          reasonOtherInput.focus();
         } else if (reasonInput) {
           reasonInput.focus();
         }
@@ -781,6 +811,7 @@
       var selectedReason = reasonInput && reasonInput.selectedIndex >= 0
         ? reasonInput.options[reasonInput.selectedIndex].textContent
         : "";
+      if (otherReasonSelected()) selectedReason = ("Другое: " + otherText).slice(0, 120);
 
       Backend.createBooking({
         slug: SITE_SLUG,
@@ -811,6 +842,8 @@
             phoneInput.setAttribute("aria-invalid", "false");
           }
           if (reasonInput) reasonInput.classList.remove("is-invalid");
+          if (reasonOtherInput) reasonOtherInput.classList.remove("is-invalid");
+          syncReasonOther();
 
           finishSubmit();
           renderBookings();

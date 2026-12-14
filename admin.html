@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="admin.css?v=15">
+  <link rel="stylesheet" href="admin.css?v=16">
 </head>
 <body>
   <!-- Экран входа -->
@@ -33,6 +33,33 @@
         </div>
         <p class="form-error" id="login-error" role="alert" hidden></p>
         <button class="btn btn-primary btn-block" type="submit">Войти</button>
+        <button class="btn btn-ghost btn-block" id="forgot-btn" type="button">Забыли пароль?</button>
+      </form>
+
+      <form id="forgot-form" hidden>
+        <p class="auth-hint">Укажите email — пришлём ссылку для сброса пароля.</p>
+        <div class="field">
+          <label class="field-label" for="forgot-email">Email</label>
+          <input class="input" type="email" id="forgot-email" autocomplete="username" spellcheck="false">
+        </div>
+        <p class="form-error" id="forgot-error" role="alert" hidden></p>
+        <p class="save-status" id="forgot-status" role="status"></p>
+        <button class="btn btn-primary btn-block" type="submit">Отправить ссылку</button>
+        <button class="btn btn-ghost btn-block" id="forgot-back" type="button">Назад ко входу</button>
+      </form>
+
+      <form id="reset-form" hidden>
+        <p class="auth-hint">Придумайте новый пароль для входа.</p>
+        <div class="field">
+          <label class="field-label" for="reset-pass">Новый пароль</label>
+          <input class="input" type="password" id="reset-pass" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label class="field-label" for="reset-pass2">Повторите пароль</label>
+          <input class="input" type="password" id="reset-pass2" autocomplete="new-password">
+        </div>
+        <p class="form-error" id="reset-error" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Сохранить пароль</button>
       </form>
     </div>
   </div>
@@ -278,6 +305,6 @@
   <script src="backend-config.js?v=14"></script>
   <script src="backend.js?v=14"></script>
   <script src="theme.js?v=14"></script>
-  <script src="admin.js?v=15"></script>
+  <script src="admin.js?v=16"></script>
 </body>
 </html>

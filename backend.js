@@ -527,6 +527,28 @@ window.GarantBackend = (function () {
     });
   }
 
+  /* Восстановление пароля: письмо со ссылкой, затем установка нового
+     пароля по сессии из ссылки — текущий пароль не нужен. */
+  function requestPasswordReset(email, redirectTo) {
+    var path = "/auth/v1/recover" + (redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : "");
+    return req(path, { method: "POST", json: { email: email } }).then(function (res) {
+      if (res.ok) return { ok: true, status: 200, data: null };
+      return { ok: false, status: res.status, data: { message: errorText(res.data) || "Не удалось отправить письмо." } };
+    });
+  }
+
+  function setPassword(next) {
+    return authed("/auth/v1/user", { method: "PUT", json: { password: next } }).then(function (res) {
+      if (!res.ok) {
+        var text = errorText(res.data);
+        if (/should be different/i.test(text)) text = "Новый пароль совпадает с текущим.";
+        if (/at least 6/i.test(text)) text = "Supabase требует пароль не короче 6 символов.";
+        return { ok: false, status: res.status, data: { message: text || "Не удалось сохранить пароль." } };
+      }
+      return { ok: true, status: 200, data: null };
+    });
+  }
+
   /* Фото кладём в папку сайта: photos/<slug>/<uuid>.jpg */
   function uploadPhoto(siteSlug, dataUrl) {
     var m = /^data:(image\/(png|jpeg|webp));base64,(.+)$/i.exec(String(dataUrl || ""));
@@ -592,6 +614,8 @@ window.GarantBackend = (function () {
       signOut: signOut,
       me: me,
       changePassword: changePassword,
+      requestPasswordReset: requestPasswordReset,
+      setPassword: setPassword,
       email: function () { var s = loadSession(); return s ? s.email : ""; }
     },
     admin: {

@@ -98,7 +98,7 @@
             </div>
             <div class="hero-body">
               <p class="eyebrow">Автосервис</p>
-              <h1 id="hero-title">Запишитесь на <span class="t-accent">ремонт</span></h1>
+              <h1 id="hero-title">Записаться в <span class="t-accent">сервис</span></h1>
               <p class="hero-tagline" id="hero-tagline"></p>
               <div class="facts">
                 <span class="fact" id="hero-address-fact" hidden>
@@ -138,6 +138,13 @@
                   <option value="" selected disabled>Выберите услугу</option>
                 </select>
                 <p class="field-error" id="reason-error" role="alert" hidden>Выберите причину.</p>
+              </div>
+
+              <div class="field" id="reason-other-field" hidden>
+                <label class="field-label" for="reason-other">Уточните услугу <span class="req">*</span></label>
+                <input class="input" id="reason-other" type="text" maxlength="110"
+                       placeholder="Например: покраска бампера" aria-describedby="reason-other-error">
+                <p class="field-error" id="reason-other-error" role="alert" hidden>Опишите, что нужно сделать.</p>
               </div>
 
               <button class="btn btn-primary btn-lg btn-cut" type="submit">Записаться</button>
@@ -283,6 +290,6 @@
   <script src="/backend-config.js?v=14" defer></script>
   <script src="/backend.js?v=14" defer></script>
   <script src="/theme.js?v=14" defer></script>
-  <script src="/app.js?v=14" defer></script>
+  <script src="/app.js?v=15" defer></script>
 </body>
 </html>

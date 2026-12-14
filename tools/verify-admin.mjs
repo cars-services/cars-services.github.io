@@ -98,6 +98,15 @@ async function main() {
     await goto("/admin.html");
 
     out.loginVisibleFirst = await evalJS("!document.getElementById('login-form').hidden");
+    out.forgotFlow = await evalJS(`(async () => {
+      document.getElementById('forgot-btn').click();
+      await new Promise((r) => setTimeout(r, 50));
+      const shown = !document.getElementById('forgot-form').hidden
+        && document.getElementById('login-form').hidden;
+      document.getElementById('forgot-back').click();
+      await new Promise((r) => setTimeout(r, 50));
+      return { shown, back: !document.getElementById('login-form').hidden };
+    })()`);
     out.setupFormGone = await evalJS("!document.getElementById('setup-form')");
     out.adminHiddenFirst = await evalJS("document.getElementById('admin-app').hidden");
 

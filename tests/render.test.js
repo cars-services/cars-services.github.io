@@ -175,3 +175,39 @@ test("панель красится в цвет акцента выбранно�
   assert.match(css, /--accent-soft: rgba\(255, 90, 31, 0\.22\)/);
   assert.match(css, /\.input:focus \{[^}]*box-shadow: 0 0 0 3px var\(--accent-soft\)/);
 });
+
+test("форма записи: поле «Другое» появляется по выбору услуги", () => {
+  for (const page of ["index.html", "404.html"]) {
+    const html = read(page);
+    assert.match(html, /id="reason-other-field" hidden/);
+    assert.match(html, /id="reason-other" type="text" maxlength="110"/);
+    assert.match(html, /Уточните услугу/);
+    assert.match(html, /Записаться в <span class="t-accent">сервис<\/span>/);
+    assert.doesNotMatch(html, /Запишитесь на <span class="t-accent">ремонт/);
+  }
+
+  const app = read("app.js");
+  assert.match(app, /function otherReasonSelected\(\)/);
+  assert.match(app, /function syncReasonOther\(\)/);
+  assert.match(app, /reasonOtherField\.hidden = !otherReasonSelected\(\)/);
+  assert.match(app, /otherText\.length < 3/);
+  assert.match(app, /"Другое: " \+ otherText\)\.slice\(0, 120\)/);
+});
+
+test("восстановление пароля: письмо и установка нового без старого", () => {
+  const adminHtml = read("admin.html");
+  assert.match(adminHtml, /id="forgot-form"/);
+  assert.match(adminHtml, /id="reset-form"/);
+  assert.match(adminHtml, /Забыли пароль\?/);
+
+  const admin = read("admin.js");
+  assert.match(admin, /requestPasswordReset\(email, location\.origin \+ "\/admin\.html"\)/);
+  assert.match(admin, /Backend\.auth\.setPassword\(pass\)/);
+  assert.match(admin, /type"\) === "recovery"/);
+
+  const backend = read("backend.js");
+  assert.match(backend, /function requestPasswordReset\(email, redirectTo\)/);
+  assert.match(backend, /"\/auth\/v1\/recover"/);
+  assert.match(backend, /function setPassword\(next\)/);
+  assert.match(backend, /requestPasswordReset: requestPasswordReset/);
+});
