@@ -125,20 +125,29 @@ alter table public.tenant_members enable row level security;
 alter table public.bookings enable row level security;
 alter table public.profiles enable row level security;
 
-drop policy if exists settings_read on public.settings;
-drop policy if exists settings_write on public.settings;
+/* Старая однотенантная установка: таблица settings есть только там, где
+   схема уже применялась раньше. На чистой базе любые обращения к ней —
+   ошибка, поэтому всё под проверкой to_regclass. */
+do $$
+begin
+  if to_regclass('public.settings') is not null then
+    drop policy if exists settings_read on public.settings;
+    drop policy if exists settings_write on public.settings;
+    revoke all on public.settings from anon, authenticated;
+    drop table public.settings;
+  end if;
+end $$;
+
 drop policy if exists bookings_admin_read on public.bookings;
 drop policy if exists bookings_admin_delete on public.bookings;
 drop policy if exists tenants_read on public.tenants;
 create policy tenants_read on public.tenants
   for select using (published or public.is_master() or public.is_member(id));
 
-revoke all on public.settings from anon, authenticated;
 revoke all on public.tenants from anon, authenticated;
 revoke all on public.tenant_members from anon, authenticated;
 revoke all on public.bookings from anon, authenticated;
 revoke all on public.profiles from anon, authenticated;
-drop table if exists public.settings;
 
 grant usage on schema public to anon, authenticated;
 
