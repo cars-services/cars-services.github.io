@@ -67,6 +67,40 @@
     if (s.indexOf("assets/") === 0) return true;
     return isSafeHref(s);
   }
+  function isSafeColor(v) {
+    return typeof v === "string" && /^#[0-9a-fA-F]{3,8}$/.test(v.trim());
+  }
+  function hexToRgb(hex) {
+    var h = String(hex || "").replace("#", "");
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6) return null;
+    var num = parseInt(h, 16);
+    if (isNaN(num)) return null;
+    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+  }
+  function lighten(hex, amount) {
+    var c = hexToRgb(hex);
+    if (!c) return hex;
+    var r = Math.min(255, Math.round(c.r + (255 - c.r) * amount));
+    var g = Math.min(255, Math.round(c.g + (255 - c.g) * amount));
+    var b = Math.min(255, Math.round(c.b + (255 - c.b) * amount));
+    return "#" + [r, g, b].map(function (n) {
+      return n.toString(16).padStart(2, "0");
+    }).join("");
+  }
+
+  /* Панель красится в цвет выбранного сайта: владелец сразу видит, чей
+     сайт редактирует, а не одинаковый оранжевый у всех. */
+  function applyAccent(color) {
+    var value = isSafeColor(color) ? color.trim() : DEFAULTS.accent;
+    var root = document.documentElement.style;
+    root.setProperty("--accent", value);
+    root.setProperty("--accent-hover", lighten(value, 0.15));
+    var rgb = hexToRgb(value);
+    if (rgb) root.setProperty("--accent-soft", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.22)");
+    if (window.GarantTheme) GarantTheme.favicon(value);
+  }
+
   function imageHref(v) {
     var s = String(v || "").trim();
     return s.indexOf("assets/") === 0 ? "/" + s : s;
@@ -484,8 +518,8 @@
 
   function renderDesignForm() {
     $("f-accent").value = state.accent || DEFAULTS.accent;
-    /* Иконка вкладки — в цвете акцента выбранного сайта. */
-    if (window.GarantTheme) GarantTheme.favicon(state.accent || DEFAULTS.accent);
+    /* Вся панель и иконка вкладки — в цвете акцента выбранного сайта. */
+    applyAccent(state.accent || DEFAULTS.accent);
     if (isSafeImage(state.hero) && state.hero.indexOf("data:") !== 0) {
       $("f-hero-url").value = state.hero || "";
     } else {
@@ -494,6 +528,11 @@
     pendingHero = null;
     renderHeroPreview(state.hero);
   }
+
+  /* Выбор цвета в форме оформления сразу перекрашивает панель. */
+  $("f-accent").addEventListener("input", function () {
+    applyAccent(this.value);
+  });
 
   $("f-hero-url").addEventListener("input", function () {
     pendingHero = null;
@@ -529,7 +568,7 @@
 
     state.accent = accent;
     state.hero = hero;
-    if (window.GarantTheme) GarantTheme.favicon(accent);
+    applyAccent(accent);
 
     var btn = this.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
@@ -712,6 +751,7 @@
       name: "", tagline: "", phone: "", address: "", hours: "",
       telegram: "", gis: "", accent: DEFAULTS.accent, hero: "", services: []
     };
+    applyAccent(DEFAULTS.accent);
 
     var sel = $("site-select");
     if (sel) {
@@ -787,6 +827,9 @@
     }
     currentSlug = site.slug;
     currentRole = site.role === "master" ? "master" : "owner";
+    /* Список сайтов уже содержит оформление: красим панель сразу, не
+       дожидаясь ответа с настройками. */
+    applyAccent((site.data && site.data.accent) || DEFAULTS.accent);
     var selectionSeq = ++siteSelectionSeq;
     $("tab-btn-sites").hidden = currentRole !== "master";
     tabs.forEach(function (tab) {

@@ -86,7 +86,8 @@ test("иконка вкладки перекрашивается в цвет а�
 
   /* Публичная страница и панель берут цвет из настроек сайта. */
   assert.match(read("app.js"), /GarantTheme\.favicon\(color\)/);
-  assert.match(read("admin.js"), /GarantTheme\.favicon\(state\.accent \|\| DEFAULTS\.accent\)/);
+  /* Панель перекрашивает иконку через общий applyAccent. */
+  assert.match(read("admin.js"), /if \(window\.GarantTheme\) GarantTheme\.favicon\(value\)/);
 
   /* Статичный файл — запасной и совпадает с акцентом по умолчанию. */
   const icon = read("favicon.svg");
@@ -155,4 +156,22 @@ test("приглашение переживает переход по письм
   /* Вошедшему без токена — путь в панель, а не «ссылка недействительна». */
   assert.match(read("claim.html"), /id="claim-welcome"/);
   assert.match(claim, /if \(authed\) \{ show\("claim-welcome"\); return; \}/);
+});
+
+test("панель красится в цвет акцента выбранного сайта", () => {
+  const admin = read("admin.js");
+  assert.match(admin, /function applyAccent\(color\)/);
+  assert.match(admin, /root\.setProperty\("--accent", value\)/);
+  assert.match(admin, /root\.setProperty\("--accent-hover", lighten\(value, 0\.15\)\)/);
+  assert.match(admin, /renderDesignForm[\s\S]*?applyAccent\(state\.accent \|\| DEFAULTS\.accent\)/);
+  /* Выбор цвета сразу виден, без сохранения. */
+  assert.match(admin, /f-accent"\)\.addEventListener\("input", function \(\) \{\s*applyAccent\(this\.value\)/);
+  /* При переключении сайта — акцент из списка, без мигания чужим цветом. */
+  assert.match(admin, /applyAccent\(\(site\.data && site\.data\.accent\) \|\| DEFAULTS\.accent\)/);
+  /* Без выбранного сайта — исходный оранжевый. */
+  assert.match(admin, /applyAccent\(DEFAULTS\.accent\)/);
+
+  const css = read("admin.css");
+  assert.match(css, /--accent-soft: rgba\(255, 90, 31, 0\.22\)/);
+  assert.match(css, /\.input:focus \{[^}]*box-shadow: 0 0 0 3px var\(--accent-soft\)/);
 });

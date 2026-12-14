@@ -8,6 +8,7 @@
   --muted: #8e929c;
   --accent: #ff5a1f;
   --accent-hover: #ff7340;
+  --accent-soft: rgba(255, 90, 31, 0.22);
   --danger: #ff5c5c;
   --line: rgba(255, 255, 255, 0.09);
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
@@ -95,7 +96,7 @@ input, textarea, select { font: inherit; color: inherit; }
   color: var(--text);
 }
 .input::placeholder { color: #7d7d84; }
-.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 77, 0, 0.22); }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 textarea.input { resize: vertical; min-height: 72px; }
 input[type="file"].input { padding: 10px 13px; }
 input[type="file"].input::file-selector-button {

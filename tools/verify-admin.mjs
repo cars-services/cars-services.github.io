@@ -210,6 +210,7 @@ async function main() {
       return {
         accent: d.accent,
         input: document.getElementById('f-accent').value,
+        panelAccent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
         status: document.getElementById('design-status').textContent.trim(),
         error: err && !err.hidden ? err.textContent.trim() : null
       };
@@ -239,7 +240,8 @@ async function main() {
       selected: document.getElementById('site-select').value,
       link: document.getElementById('site-link').getAttribute('href'),
       brand: document.querySelector('.admin-brand').textContent.trim(),
-      messageHidden: document.getElementById('site-selection-message').hidden
+      messageHidden: document.getElementById('site-selection-message').hidden,
+      panelAccent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
     })`);
 
     await goto("/admin.html?s=go-serves");
@@ -250,7 +252,11 @@ async function main() {
       document.getElementById('invite-btn').click();
       await new Promise((r) => setTimeout(r, 900));
       const out = document.getElementById('invite-out');
-      return { visible: !out.hidden, text: (out.textContent || '').slice(0, 120) };
+      return {
+        visible: !out.hidden,
+        text: (out.textContent || '').slice(0, 120),
+        panelAccent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+      };
     })()`);
 
     /* Черновик удаляется; кнопка есть у каждого сайта */
