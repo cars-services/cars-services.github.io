@@ -227,7 +227,10 @@
     root.setProperty("--accent", color);
     root.setProperty("--accent-hover", lighten(color, 0.15));
     var rgb = hexToRgb(color);
-    if (rgb) root.setProperty("--accent-soft", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.13)");
+    if (rgb) {
+      root.setProperty("--accent-rgb", rgb.r + ", " + rgb.g + ", " + rgb.b);
+      root.setProperty("--accent-soft", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.13)");
+    }
     if (window.GarantTheme) GarantTheme.favicon(color);
   }
 

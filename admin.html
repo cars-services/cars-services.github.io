@@ -17,11 +17,30 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/admin-manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="admin.css?v=23">
+  <link rel="stylesheet" href="admin.css?v=26">
 </head>
 <body>
   <!-- Экран входа -->
   <div class="auth" id="auth-screen">
+    <div class="auth-visual" aria-hidden="true">
+      <div class="auth-visual-brand">
+        <span class="auth-mark"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-3 8-7 10-4-2-7-5.6-7-10V6l7-3z"/><path d="M9.2 11.8l2 2 3.6-3.8"/></svg></span>
+        <span>Garant Workspace</span>
+      </div>
+      <div class="auth-visual-copy">
+        <p class="eyebrow">Рабочее место владельца</p>
+        <h2>Заявки, услуги и стиль сайта — в одном спокойном интерфейсе.</h2>
+        <p>Панель работает как приложение: открывается с телефона, помнит выбранный сайт и держит главное перед глазами.</p>
+      </div>
+      <ul class="auth-features">
+        <li><span>01</span> Живые заявки с сайта</li>
+        <li><span>02</span> Прайс и информация без кода</li>
+        <li><span>03</span> Оформление в цвет вашего бренда</li>
+      </ul>
+      <div class="auth-visual-note">
+        <span class="live-dot"></span> Все изменения — на всех устройствах
+      </div>
+    </div>
     <div class="auth-card">
       <p class="eyebrow">Панель владельца</p>
       <h1>Автосервис</h1>
@@ -111,6 +130,23 @@
             <p class="panel-sub">Кто и когда приедет</p>
           </div>
           <button class="btn btn-ghost btn-sm" id="refresh-bookings" type="button">Обновить</button>
+        </div>
+        <div class="kpi-grid" aria-label="Сводка по заявкам">
+          <div class="kpi-card">
+            <span class="kpi-label">Всего заявок</span>
+            <strong class="kpi-value" id="kpi-total">0</strong>
+            <span class="kpi-hint">за всё время</span>
+          </div>
+          <div class="kpi-card kpi-card-accent">
+            <span class="kpi-label">Ближайшая запись</span>
+            <strong class="kpi-value kpi-value-date" id="kpi-next">—</strong>
+            <span class="kpi-hint">по календарю</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">На неделю</span>
+            <strong class="kpi-value" id="kpi-week">0</strong>
+            <span class="kpi-hint">следующие 7 дней</span>
+          </div>
         </div>
         <p class="tab-note">Все заявки с сайта, включая отправленные с других устройств.</p>
         <div class="empty-state" id="bookings-empty" hidden>Заявок пока нет.</div>
@@ -355,6 +391,6 @@
   <script src="backend-config.js?v=14"></script>
   <script src="backend.js?v=15"></script>
   <script src="theme.js?v=15"></script>
-  <script src="admin.js?v=24"></script>
+  <script src="admin.js?v=26"></script>
 </body>
 </html>

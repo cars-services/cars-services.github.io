@@ -97,7 +97,10 @@
     root.setProperty("--accent", value);
     root.setProperty("--accent-hover", lighten(value, 0.15));
     var rgb = hexToRgb(value);
-    if (rgb) root.setProperty("--accent-soft", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.22)");
+    if (rgb) {
+      root.setProperty("--accent-rgb", rgb.r + ", " + rgb.g + ", " + rgb.b);
+      root.setProperty("--accent-soft", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.22)");
+    }
     if (window.GarantTheme) GarantTheme.favicon(value);
   }
 
@@ -205,6 +208,27 @@
     if (!ul) return;
     ul.textContent = "";
     $("bookings-empty").hidden = list.length !== 0;
+
+    /* Сводка над списком: всего, ближайшая и загрузка на неделю. */
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var weekEnd = new Date(today.getTime() + 7 * 86400000);
+    var next = null;
+    var week = 0;
+    list.forEach(function (b) {
+      var parts = String(b.iso || "").split("-");
+      if (parts.length !== 3) return;
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(d.getTime()) || d < today) return;
+      if (!next || d < next.date) next = { date: d, label: b.label || b.iso };
+      if (d <= weekEnd) week++;
+    });
+    var totalEl = $("kpi-total");
+    var nextEl = $("kpi-next");
+    var weekEl = $("kpi-week");
+    if (totalEl) totalEl.textContent = String(list.length);
+    if (nextEl) nextEl.textContent = next ? String(next.label).replace(/^[^,]+,\s*/, "") : "—";
+    if (weekEl) weekEl.textContent = String(week);
 
     list.forEach(function (b) {
       var li = el("li", "booking-row");

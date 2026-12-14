@@ -30,7 +30,7 @@
       visibility: hidden;
     }
   </style>
-  <link rel="stylesheet" href="/styles.css?v=14">
+  <link rel="stylesheet" href="/styles.css?v=17">
 </head>
 <body>
   <!-- Голый корень домена: только текст, без шапки и данных сайта. -->
@@ -116,6 +116,7 @@
           <article class="booking-card">
             <form id="booking-form" novalidate aria-labelledby="booking-title">
               <div class="booking-head">
+                <p class="booking-kicker"><span class="live-dot" aria-hidden="true"></span> Онлайн-запись</p>
                 <h2 id="booking-title">Запись на ремонт</h2>
                 <p>Выберите день. Перезвоним и подтвердим время.</p>
               </div>
@@ -163,6 +164,20 @@
           </article>
         </div>
 
+        <ul class="trust-row" aria-label="Как проходит запись">
+          <li class="trust-item">
+            <span class="trust-num">01</span>
+            <span class="trust-copy"><strong>Выбираете день</strong><span>Свободные даты в календаре</span></span>
+          </li>
+          <li class="trust-item">
+            <span class="trust-num">02</span>
+            <span class="trust-copy"><strong>Оставляете телефон</strong><span>Перезвоним и уточним детали</span></span>
+          </li>
+          <li class="trust-item">
+            <span class="trust-num">03</span>
+            <span class="trust-copy"><strong>Приезжаете в сервис</strong><span>Оплата после выполнения работ</span></span>
+          </li>
+        </ul>
       </section>
 
       <!-- ЭКРАН: Услуги -->
@@ -290,6 +305,6 @@
   <script src="/backend-config.js?v=14" defer></script>
   <script src="/backend.js?v=15" defer></script>
   <script src="/theme.js?v=15" defer></script>
-  <script src="/app.js?v=16" defer></script>
+  <script src="/app.js?v=18" defer></script>
 </body>
 </html>
