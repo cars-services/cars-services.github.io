@@ -1354,28 +1354,49 @@
 
   /* ---------- Установка панели как приложения ---------- */
   var adminInstallPrompt = null;
-  var adminInstallBtn = $("admin-install-btn");
+  var adminInstallBtns = [$("admin-install-btn"), $("admin-install-auth")].filter(Boolean);
+  var adminInstallHint = $("admin-install-hint");
+  var standalone = false;
+  try {
+    standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+      || navigator.standalone === true;
+  } catch (e) {}
+  var isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+  function showInstallUi(show) {
+    adminInstallBtns.forEach(function (btn) { btn.hidden = !show; });
+  }
 
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
     adminInstallPrompt = e;
-    if (adminInstallBtn) adminInstallBtn.hidden = false;
+    showInstallUi(true);
   });
 
   window.addEventListener("appinstalled", function () {
     adminInstallPrompt = null;
-    if (adminInstallBtn) adminInstallBtn.hidden = true;
+    showInstallUi(false);
+    if (adminInstallHint) adminInstallHint.hidden = true;
   });
 
-  if (adminInstallBtn) {
-    adminInstallBtn.addEventListener("click", function () {
-      if (!adminInstallPrompt) return;
+  adminInstallBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!adminInstallPrompt) {
+        if (adminInstallHint) adminInstallHint.hidden = false;
+        return;
+      }
       adminInstallPrompt.prompt();
       adminInstallPrompt.userChoice.then(function () {
         adminInstallPrompt = null;
-        adminInstallBtn.hidden = true;
+        showInstallUi(false);
       });
     });
+  });
+
+  /* Safari не умеет beforeinstallprompt — показываем инструкцию. */
+  if (isIos && !standalone) {
+    showInstallUi(true);
+    if (adminInstallHint) adminInstallHint.hidden = false;
   }
 
   if ("serviceWorker" in navigator) {

@@ -8,13 +8,16 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0a0a0c">
   <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Панель">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/admin-manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="admin.css?v=17">
+  <link rel="stylesheet" href="admin.css?v=18">
 </head>
 <body>
   <!-- Экран входа -->
@@ -63,6 +66,9 @@
         <p class="form-error" id="reset-error" role="alert" hidden></p>
         <button class="btn btn-primary btn-block" type="submit">Сохранить пароль</button>
       </form>
+
+      <button class="btn btn-ghost btn-block" id="admin-install-auth" type="button" hidden>Установить приложение</button>
+      <p class="auth-hint install-hint" id="admin-install-hint" hidden>На iPhone: «Поделиться» → «На экран „Домой“».</p>
     </div>
   </div>
 
@@ -304,6 +310,6 @@
   <script src="backend-config.js?v=14"></script>
   <script src="backend.js?v=15"></script>
   <script src="theme.js?v=14"></script>
-  <script src="admin.js?v=18"></script>
+  <script src="admin.js?v=19"></script>
 </body>
 </html>

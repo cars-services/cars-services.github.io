@@ -298,15 +298,28 @@ input[type="file"].input::file-selector-button {
   border-radius: var(--r-sm);
 }
 
+/* ---------- Установленное приложение ---------- */
+@supports (padding: env(safe-area-inset-top)) {
+  .auth {
+    padding-top: calc(24px + env(safe-area-inset-top));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
 /* ---------- Адаптив ---------- */
 @media (max-width: 760px) {
-  .admin-header-inner { flex-wrap: wrap; height: auto; padding-top: 12px; padding-bottom: 12px; }
+  .admin-header-inner {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: calc(12px + env(safe-area-inset-top));
+    padding-bottom: 12px;
+  }
   /* Пять вкладок не влезают в строку: переносим на две — при прокрутке
      «Оформление» и «Доступ» оставались за краем без всякой подсказки. */
   .tabs { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow: visible; gap: 2px; }
   .tab { padding: 8px 10px; font-size: 12px; }
   .admin-actions { margin-left: auto; }
-  .admin-main { padding: 24px 16px 60px; }
+  .admin-main { padding: 24px 16px calc(60px + env(safe-area-inset-bottom)); }
   .panel-head h2 { font-size: 32px; }
 }
 
