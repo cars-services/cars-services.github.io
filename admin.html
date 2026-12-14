@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="admin.css?v=16">
+  <link rel="stylesheet" href="admin.css?v=17">
 </head>
 <body>
   <!-- Экран входа -->
@@ -21,7 +21,7 @@
       <p class="eyebrow">Панель владельца</p>
       <h1>Автосервис</h1>
 
-      <p class="auth-hint">Вход для владельца: email и пароль пользователя из Supabase.</p>
+      <p class="auth-hint">Вход для владельца: email и пароль.</p>
       <form id="login-form" hidden>
         <div class="field">
           <label class="field-label" for="login-email">Email</label>
@@ -256,7 +256,7 @@
           <div class="field">
             <label class="field-label" for="bind-email">Привязать существующую учётку по email</label>
             <input class="input" id="bind-email" type="email" placeholder="owner@example.ru" spellcheck="false">
-            <p class="field-hint">Пользователя сначала создайте в Supabase → Authentication → Users.</p>
+            <p class="field-hint">Сначала зарегистрируйте пользователя, затем привяжите его по email.</p>
           </div>
           <button class="btn btn-ghost btn-sm" id="bind-btn" type="submit" disabled>Выдать доступ</button>
         </form>
@@ -303,8 +303,8 @@
   </div>
 
   <script src="backend-config.js?v=14"></script>
-  <script src="backend.js?v=14"></script>
+  <script src="backend.js?v=15"></script>
   <script src="theme.js?v=14"></script>
-  <script src="admin.js?v=16"></script>
+  <script src="admin.js?v=17"></script>
 </body>
 </html>

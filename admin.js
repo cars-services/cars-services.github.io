@@ -1379,9 +1379,9 @@
     }
     showAuth();
     if (!Backend.configured()) {
-      showError("login-error", "Supabase ещё не подключён: впишите url и anonKey в backend-config.js.");
+      showError("login-error", "Сервис ещё не подключён: проверьте настройки в backend-config.js.");
     } else if (res.data && res.data.offline) {
-      showError("login-error", "Нет связи с Supabase. Проверьте интернет.");
+      showError("login-error", "Нет связи с сервером. Проверьте интернет.");
     }
   });
 })();

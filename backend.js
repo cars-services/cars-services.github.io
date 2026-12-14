@@ -170,7 +170,7 @@ window.GarantBackend = (function () {
     forbidden: "Недостаточно прав.",
     auth_required: "Войдите в панель.",
     invite_invalid: "Ссылка-приглашение недействительна или уже использована.",
-    user_not_found: "Пользователя с таким email нет. Сначала создайте его в Supabase.",
+    user_not_found: "Пользователя с таким email нет. Сначала зарегистрируйте его.",
     email_mismatch: "Назначить мастером можно только себя.",
     cannot_modify_self: "Нельзя изменить собственную учётку.",
     cannot_modify_master: "Учётку главного администратора изменить нельзя.",
@@ -270,7 +270,7 @@ window.GarantBackend = (function () {
   function authError(res) {
     var text = errorText(res.data);
     if (/invalid login credentials|invalid_grant/i.test(text)) return "Неверный email или пароль.";
-    if (/email not confirmed/i.test(text)) return "Email не подтверждён. Подтвердите его в Supabase.";
+    if (/email not confirmed/i.test(text)) return "Email не подтверждён. Подтвердите почту по письму.";
     if (/network/i.test(text) || res.status === 0) return MESSAGES.network;
     return text || "Не удалось войти.";
   }
@@ -300,7 +300,7 @@ window.GarantBackend = (function () {
           return { ok: false, status: 422, data: { message: "Пароль должен быть не короче 6 символов." } };
         }
         if (/signups not allowed|signup is disabled/i.test(text)) {
-          return { ok: false, status: 403, data: { message: "Регистрация выключена в Supabase. Включите её или создайте учётку вручную." } };
+          return { ok: false, status: 403, data: { message: "Создание аккаунтов сейчас закрыто. Воспользуйтесь ссылкой-приглашением." } };
         }
         return { ok: false, status: res.status, data: { message: text || "Не удалось создать учётку." } };
       }
@@ -516,7 +516,7 @@ window.GarantBackend = (function () {
         if (!res.ok) {
           var text = errorText(res.data);
           if (/should be different/i.test(text)) text = "Новый пароль совпадает с текущим.";
-          if (/at least 6/i.test(text)) text = "Supabase требует пароль не короче 6 символов.";
+          if (/at least 6/i.test(text)) text = "Пароль должен быть не короче 6 символов.";
           return { ok: false, status: res.status, data: { message: text || "Не удалось сменить пароль." } };
         }
         return req("/auth/v1/logout?scope=global", { method: "POST", token: token }).then(function () {
@@ -542,7 +542,7 @@ window.GarantBackend = (function () {
       if (!res.ok) {
         var text = errorText(res.data);
         if (/should be different/i.test(text)) text = "Новый пароль совпадает с текущим.";
-        if (/at least 6/i.test(text)) text = "Supabase требует пароль не короче 6 символов.";
+        if (/at least 6/i.test(text)) text = "Пароль должен быть не короче 6 символов.";
         return { ok: false, status: res.status, data: { message: text || "Не удалось сохранить пароль." } };
       }
       return { ok: true, status: 200, data: null };
