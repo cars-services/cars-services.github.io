@@ -151,6 +151,7 @@
   /* ---------- Табы ---------- */
   var desktopTabs = Array.prototype.slice.call(document.querySelectorAll(".tabs [role='tab']"));
   var tabs = desktopTabs.concat(Array.prototype.slice.call(document.querySelectorAll(".mobile-tabs [role='tab']")));
+  var siteSpecificTabs = ["bookings", "services", "data", "design"];
   function activateTab(name) {
     tabs.forEach(function (t) {
       var active = t.getAttribute("data-tab") === name;
@@ -160,8 +161,27 @@
       p.hidden = p.id !== "tab-" + name;
     });
   }
+  function openTab(tab) {
+    var name = tab.getAttribute("data-tab");
+    activateTab(name);
+    window.scrollTo(0, 0);
+    /* Без выбранного сайта разделы пока пустые — напоминаем, что сначала
+       нужно выбрать сайт. Но вкладка всё равно переключается: кнопка должна
+       реагировать на нажатие. */
+    if (siteSpecificTabs.indexOf(name) !== -1 && !currentSlug) {
+      var messageEl = $("site-selection-message");
+      if (messageEl) {
+        if (!messageEl.textContent.trim()) {
+          messageEl.textContent = "Сначала выберите сайт — эти разделы относятся к конкретному сайту.";
+        }
+        messageEl.hidden = false;
+      }
+      var sel = $("site-select");
+      if (sel && !sel.hidden) sel.focus();
+    }
+  }
   tabs.forEach(function (t) {
-    t.addEventListener("click", function () { activateTab(t.getAttribute("data-tab")); });
+    t.addEventListener("click", function () { openTab(t); });
   });
   document.querySelector(".tabs").addEventListener("keydown", function (e) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -275,6 +295,11 @@
 
   /* ---------- Сохранение настроек ---------- */
   function saveSettings(statusId, errorId) {
+    if (!currentSlug) {
+      if (errorId) showError(errorId, "Сначала выберите сайт.");
+      if (statusId) showStatus(statusId, "Сначала выберите сайт.", 3000);
+      return Promise.resolve(false);
+    }
     return Backend.admin.updateSite(currentSlug, state).then(function (res) {
       if (res.status === 401) { onUnauthorized(); return false; }
       if (!res.ok) {
@@ -778,12 +803,6 @@
       messageEl.textContent = message || "";
       messageEl.hidden = !message;
     }
-    var siteSpecificTabs = ["bookings", "services", "data", "design"];
-    tabs.forEach(function (tab) {
-      if (siteSpecificTabs.indexOf(tab.getAttribute("data-tab")) !== -1) {
-        tab.disabled = true;
-      }
-    });
 
     var brandEl = document.querySelector(".admin-brand");
     if (brandEl) brandEl.textContent = "Автосервис";
@@ -830,17 +849,13 @@
       return;
     }
     currentSlug = site.slug;
+    try { localStorage.setItem("garant:last-site", site.slug); } catch (e) {}
     currentRole = site.role === "master" ? "master" : "owner";
     /* Список сайтов уже содержит оформление: красим панель сразу, не
        дожидаясь ответа с настройками. */
     applyAccent((site.data && site.data.accent) || DEFAULTS.accent);
     var selectionSeq = ++siteSelectionSeq;
     $("tab-btn-sites").hidden = currentRole !== "master";
-    tabs.forEach(function (tab) {
-      if (["bookings", "services", "data", "design"].indexOf(tab.getAttribute("data-tab")) !== -1) {
-        tab.disabled = false;
-      }
-    });
     var messageEl = $("site-selection-message");
     if (messageEl) { messageEl.textContent = ""; messageEl.hidden = true; }
     $("site-bar").hidden = false;
@@ -1252,7 +1267,16 @@
       } else if (!sitesList.length) {
         clearSiteSelection("У вас пока нет доступа ни к одному сайту. Обратитесь к владельцу платформы.");
       } else {
-        clearSiteSelection("Выберите сайт, которым хотите управлять.");
+        /* Установленное приложение открывается без ?s. Вспоминаем сайт,
+           который выбирали в прошлый раз, иначе каждый запуск начинался
+           бы с пустой панели и «мёртвого» меню. */
+        var remembered = "";
+        try { remembered = localStorage.getItem("garant:last-site") || ""; } catch (e) {}
+        if (remembered && findSite(remembered)) {
+          selectSite(remembered);
+        } else {
+          clearSiteSelection("Выберите сайт, которым хотите управлять.");
+        }
       }
     });
   }

@@ -81,7 +81,7 @@ test("иконка вкладки перекрашивается в цвет а�
   assert.match(theme, /function favicon\(color\)/);
   assert.match(theme, /link\[rel~="icon"\]/);
   assert.match(theme, /data:image\/svg\+xml,/);
-  assert.match(theme, /\{accent\}/);
+  assert.match(theme, /fill="' \+ color \+ '"/);
   assert.match(theme, /#\[0-9a-fA-F\]\{3,8\}/);
 
   /* Публичная страница и панель берут цвет из настроек сайта. */
@@ -100,6 +100,18 @@ test("иконка вкладки перекрашивается в цвет а�
   }
   assert.match(read("admin.html"), /<script src="theme\.js\?v=\d+"><\/script>/);
   assert.match(read("sw.js"), /"\/theme\.js"/);
+
+  /* Манифест установки создаётся для конкретного сайта: иначе с /slug/
+     установленное приложение открывало корень домена с заглушкой. */
+  assert.match(theme, /function manifest\(opts\)/);
+  assert.match(theme, /start_url: root \+ "#zapis"/);
+  assert.match(theme, /scope: root/);
+  assert.match(theme, /icons\.push\(\{ src: png192/);
+  assert.match(read("app.js"), /GarantTheme\.manifest\(\{ slug: SITE_SLUG/);
+  for (const page of ["index.html", "404.html"]) {
+    assert.doesNotMatch(read(page), /rel="manifest" href="\/manifest\.webmanifest"/, page);
+    assert.match(read(page), /manifest-src 'self' blob: data:/, page);
+  }
 });
 
 

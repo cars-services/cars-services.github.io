@@ -242,6 +242,22 @@ async function main() {
     const fr = await send("Runtime.evaluate", { expression: funcExpr, awaitPromise: true, returnByValue: true });
     checks.functional = fr.result?.result?.value ?? { error: JSON.stringify(fr.result) };
 
+    /* Chrome разбирает манифест установки: адрес старта должен вести на
+       конкретный сайт, иконки — PNG в цвете сайта. */
+    try {
+      const mf = JSON.parse((await send("Page.getAppManifest")).result.data);
+      checks.manifest = {
+        start_url: mf.start_url,
+        scope: mf.scope,
+        name: mf.name,
+        theme: mf.theme_color,
+        pngIcons: mf.icons.filter((i) => i.type === "image/png").length,
+        maskable: mf.icons.filter((i) => i.purpose === "maskable").length
+      };
+    } catch (e) {
+      checks.manifest = { error: e.message };
+    }
+
     /* Скриншоты остальных экранов (полная высота) */
     for (const [label, w, h, hash] of [
       ["uslugi", 390, 844, "#uslugi"],

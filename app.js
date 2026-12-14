@@ -394,6 +394,9 @@
     brand = name;
     document.title = "Запись · " + name;
     applyAccent(accent);
+    if (window.GarantTheme && GarantTheme.manifest) {
+      GarantTheme.manifest({ slug: SITE_SLUG, name: name, tagline: tagline, accent: accent });
+    }
     applyBrandName(name);
 
     var hasPhone = !!phone;

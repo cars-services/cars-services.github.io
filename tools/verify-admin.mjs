@@ -409,6 +409,7 @@ async function main() {
     })`);
 
     /* У владельца нескольких сайтов URL без ?s не выбирает первый молча. */
+    await evalJS('localStorage.removeItem("garant:last-site")');
     await goto("/admin.html");
     await sleep(1600);
     out.missingSiteSelection = await evalJS(`({
@@ -416,10 +417,17 @@ async function main() {
       currentLink: document.getElementById('site-link').getAttribute('href'),
       message: document.getElementById('site-selection-message').textContent.trim(),
       bookings: document.getElementById('bookings-list').children.length,
-      disabled: document.querySelector('[data-tab="bookings"]').disabled
+      tabsEnabled: Array.from(document.querySelectorAll('[data-tab="bookings"]')).every((t) => !t.disabled && t.getAttribute('aria-disabled') !== 'true')
+    })`);
+    await evalJS(`document.querySelector('.tab[data-tab="services"]').click()`);
+    out.missingSiteSelection.clickFeedback = await evalJS(`({
+      message: document.getElementById('site-selection-message').textContent.trim(),
+      visible: !document.getElementById('site-selection-message').hidden,
+      panel: document.querySelector('.tab-panel:not([hidden])').id
     })`);
 
     /* Неизвестный ?s тоже не подменяется первым доступным сайтом. */
+    await evalJS('localStorage.removeItem("garant:last-site")');
     await goto("/admin.html?s=missing-site");
     await sleep(1600);
     out.invalidSiteSelection = await evalJS(`({
@@ -427,7 +435,7 @@ async function main() {
       currentLink: document.getElementById('site-link').getAttribute('href'),
       message: document.getElementById('site-selection-message').textContent.trim(),
       bookings: document.getElementById('bookings-list').children.length,
-      disabled: document.querySelector('[data-tab="bookings"]').disabled
+      tabsEnabled: Array.from(document.querySelectorAll('[data-tab="bookings"]')).every((t) => !t.disabled && t.getAttribute('aria-disabled') !== 'true')
     })`);
 
     /* Новая учётка — владелец одного сайта, без прав мастера */
@@ -451,6 +459,13 @@ async function main() {
     await goto("/admin.html");
     await waitFor(async () => (await evalJS('document.readyState')) === "complete", 10000, 150);
     await sleep(400);
+
+    /* Приложение открывается без ?s — должен восстановиться последний сайт. */
+    out.rememberedSite = await evalJS(`({
+      selected: document.getElementById('site-select').value,
+      adminVisible: !document.getElementById('admin-app').hidden,
+      bookingsTabEnabled: !document.querySelector('.tabs [data-tab="bookings"]').disabled
+    })`);
 
     out.loginAgain = await evalJS(`(async () => {
       document.getElementById('login-email').value = '${EMAIL}';
@@ -618,11 +633,23 @@ async function main() {
           const r = el.getBoundingClientRect();
           return r.width > 0 && (r.right > vw + 1 || r.left < -1);
         }).slice(0, 6).map((el) => el.tagName + '.' + el.className);
+        const mobile = document.querySelector('.mobile-tab[data-tab="services"]');
+        let mobileHit = null;
+        if (mobile && getComputedStyle(mobile).display !== 'none') {
+          const mr = mobile.getBoundingClientRect();
+          const hit = document.elementFromPoint(mr.left + mr.width / 2, mr.top + mr.height / 2);
+          mobileHit = {
+            disabled: mobile.disabled,
+            rect: [Math.round(mr.left), Math.round(mr.top), Math.round(mr.width), Math.round(mr.height)],
+            hit: hit ? hit.tagName + '.' + hit.className : null
+          };
+        }
         return {
           overflowX: document.documentElement.scrollWidth > vw + 1,
           clippedTabs: clipped,
           smallButtons: small,
-          overflowing
+          overflowing,
+          mobileHit
         };
       })()`);
       const shot = await send("Page.captureScreenshot", { format: "png" });
@@ -630,6 +657,12 @@ async function main() {
 
       /* Все разделы на телефоне: проверяем, что карточки не разъезжаются. */
       if (label === "390") {
+        const nr = await evalJS(`(() => { const r = document.querySelector('.mobile-tab[data-tab="services"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+        await send("Input.dispatchMouseEvent", { type: "mousePressed", x: nr[0], y: nr[1], button: "left", clickCount: 1 });
+        await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: nr[0], y: nr[1], button: "left", clickCount: 1 });
+        await new Promise((r) => setTimeout(r, 120));
+        out.layout[label].clickedPanel = await evalJS(`(() => { const p = document.querySelector('.tab-panel:not([hidden])'); return p ? p.id : null; })()`);
+        await evalJS(`document.querySelector('.mobile-tab[data-tab="bookings"]').click()`);
         for (const name of ["services", "data", "design", "access"]) {
           await evalJS(`document.querySelector('.mobile-tab[data-tab="${name}"]').click()`);
           await new Promise((r) => setTimeout(r, 80));
