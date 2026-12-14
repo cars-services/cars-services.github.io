@@ -28,19 +28,30 @@ function sendJson(res, status, payload, extraHeaders) {
 function readJson(req, limit) {
   return new Promise((resolve, reject) => {
     let size = 0;
-    let tooLarge = false;
+    let done = false;
     const chunks = [];
-    req.on("data", (chunk) => {
+    const fail = (err) => {
+      if (done) return;
+      done = true;
+      req.removeListener("data", onData);
+      req.removeListener("end", onEnd);
+      /* Тело больше не нужно: дочитываем вхолостую, чтобы не держать
+         соединение и не копить буфер. */
+      req.resume();
+      reject(err);
+    };
+    const onData = (chunk) => {
+      if (done) return;
       size += chunk.length;
       if (size > limit) {
-        tooLarge = true;
-        chunks.length = 0;
+        fail(httpError(413, "too_large", "Слишком большой запрос."));
         return;
       }
       chunks.push(chunk);
-    });
-    req.on("end", () => {
-      if (tooLarge) return reject(httpError(413, "too_large", "Слишком большой запрос."));
+    };
+    const onEnd = () => {
+      if (done) return;
+      done = true;
       const raw = Buffer.concat(chunks).toString("utf8");
       if (!raw) return resolve({});
       try {
@@ -52,15 +63,22 @@ function readJson(req, limit) {
       } catch (e) {
         reject(httpError(400, "bad_json", "Некорректный JSON."));
       }
-    });
-    req.on("error", () => reject(httpError(400, "bad_request", "Не удалось прочитать запрос.")));
+    };
+    req.on("data", onData);
+    req.on("end", onEnd);
+    req.on("error", () => fail(httpError(400, "bad_request", "Не удалось прочитать запрос.")));
   });
 }
 
 function clientIp(req, trustProxy) {
   if (trustProxy) {
     const forwarded = req.headers["x-forwarded-for"];
-    if (forwarded) return String(forwarded).split(",")[0].trim().slice(0, 64);
+    if (forwarded) {
+      /* Берём последний адрес: его добавил наш прокси. Первый клиент
+         подставляет сам, и по нему легко обойти лимит входа. */
+      const parts = String(forwarded).split(",").map((s) => s.trim()).filter(Boolean);
+      if (parts.length) return parts[parts.length - 1].slice(0, 64);
+    }
   }
   return String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
 }

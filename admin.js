@@ -3,6 +3,13 @@
 (function () {
   "use strict";
 
+  /* На GitHub Pages нельзя выставить X-Frame-Options, поэтому не даём
+     встроить страницу в чужой iframe. */
+  if (window.top !== window.self) {
+    try { window.top.location.replace(window.self.location.href); } catch (e) { /* cross-origin */ }
+    document.documentElement.style.visibility = "hidden";
+  }
+
   var Backend = window.GarantBackend;
   var MAX_FILE = 2 * 1024 * 1024;
   var PASSWORD_MIN = 8;
@@ -678,6 +685,8 @@
       ? "Доступ к сайту «" + siteLabel(site) + "»:"
       : "Доступ к сайту «" + siteLabel(site) + "». Выдать доступ может владелец платформы.";
     $("invite-btn").disabled = !master;
+    var inviteEmail = $("invite-email");
+    if (inviteEmail) inviteEmail.disabled = !master;
     $("bind-btn").disabled = !master;
     $("bind-email").disabled = !master;
     var accounts = $("accounts-box");
@@ -1127,8 +1136,14 @@
   $("invite-btn").addEventListener("click", function () {
     if (!currentSlug) return;
     var btn = this;
+    var emailInput = $("invite-email");
+    var email = emailInput ? emailInput.value.trim() : "";
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showError("access-error", "Проверьте email владельца.");
+      return;
+    }
     btn.disabled = true;
-    Backend.admin.invite(currentSlug).then(function (res) {
+    Backend.admin.invite(currentSlug, email).then(function (res) {
       btn.disabled = false;
       if (res.status === 401) { onUnauthorized(); return; }
       if (!res.ok) { showError("access-error", apiError(res, "Не удалось создать приглашение.")); return; }

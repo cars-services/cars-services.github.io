@@ -305,6 +305,11 @@
         <h3 class="subhead">Доступ к сайту</h3>
         <p class="tab-note" id="access-note">Выберите сайт в списке выше, чтобы выдать доступ владельцу.</p>
         <div class="access-box">
+          <div class="field">
+            <label class="field-label" for="invite-email">Email владельца (необязательно)</label>
+            <input class="input" id="invite-email" type="email" placeholder="owner@example.ru" spellcheck="false" disabled>
+            <p class="field-hint">Если указать email, ссылку сможет принять только он. Ссылка действует 7 дней.</p>
+          </div>
           <button class="btn btn-ghost btn-sm" id="invite-btn" type="button" disabled>Создать ссылку-приглашение</button>
           <p class="invite-out" id="invite-out" hidden></p>
         </div>
@@ -389,8 +394,8 @@
   </div>
 
   <script src="backend-config.js?v=14"></script>
-  <script src="backend.js?v=15"></script>
+  <script src="backend.js?v=16"></script>
   <script src="theme.js?v=15"></script>
-  <script src="admin.js?v=26"></script>
+  <script src="admin.js?v=27"></script>
 </body>
 </html>

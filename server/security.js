@@ -127,11 +127,20 @@ function readSessionToken(req) {
 /* Простой in-memory лимит. Для одного процесса этого достаточно; при
    нескольких инстансах нужен общий store (Redis). */
 const buckets = new Map();
+const MAX_BUCKETS = 10000;
 
 function hitLimit(key, limit, windowMs) {
   const now = Date.now();
   let bucket = buckets.get(key);
   if (!bucket || bucket.reset <= now) {
+    /* Карта не должна расти бесконечно: при наплыве уникальных адресов
+       выбрасываем протухшее, а в крайнем случае — самый старый ключ. */
+    if (buckets.size >= MAX_BUCKETS && !buckets.has(key)) {
+      for (const [k, v] of buckets) {
+        if (v.reset <= now) buckets.delete(k);
+      }
+      if (buckets.size >= MAX_BUCKETS) buckets.delete(buckets.keys().next().value);
+    }
     bucket = { count: 0, reset: now + windowMs };
     buckets.set(key, bucket);
   }

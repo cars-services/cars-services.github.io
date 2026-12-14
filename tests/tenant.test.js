@@ -176,6 +176,44 @@ test("приглашение привязывает сайт к новой уч�
   assert.equal(own.data.data.name, "GO-сервис");
 });
 
+test("приглашение с email принимает только указанный адрес", async () => {
+  const token = await master();
+  const created = await call("/rest/v1/rpc/admin_create_site", {
+    token, body: { p_slug: "inv-email", p_data: { name: "Приглашение" }, p_published: true }
+  });
+  assert.equal(created.status, 200);
+
+  const bad = await call("/rest/v1/rpc/admin_invite", {
+    token, body: { p_slug: "inv-email", p_email: "не-почта" }
+  });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.data.code, "bad_email");
+
+  const inv = await call("/rest/v1/rpc/admin_invite", {
+    token, body: { p_slug: "inv-email", p_email: "Target@Example.ru" }
+  });
+  assert.equal(inv.status, 200);
+
+  const stranger = await call("/auth/v1/signup", { body: { email: "stranger@test.ru", password: "stranger-pass-1" } });
+  assert.equal(stranger.status, 200);
+  const denied = await call("/rest/v1/rpc/claim_site", {
+    token: stranger.data.access_token, body: { p_token: inv.data }
+  });
+  assert.equal(denied.status, 400);
+  assert.equal(denied.data.code, "invite_invalid");
+
+  const target = await call("/auth/v1/signup", { body: { email: "target@example.ru", password: "target-pass-1" } });
+  assert.equal(target.status, 200);
+  const ok = await call("/rest/v1/rpc/claim_site", {
+    token: target.data.access_token, body: { p_token: inv.data }
+  });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data, "inv-email");
+
+  const del = await call("/rest/v1/rpc/admin_delete_site", { token, body: { p_slug: "inv-email" } });
+  assert.equal(del.status, 200);
+});
+
 test("владелец не может создавать сайты и приглашения", async () => {
   const signup = await call("/auth/v1/signup", { body: { email: "just@user.ru", password: "just-user-pass" } });
   const token = signup.data.access_token;

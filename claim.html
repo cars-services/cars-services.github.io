@@ -41,12 +41,12 @@
         </div>
         <div class="field">
           <label class="field-label" for="claim-pass">Пароль</label>
-          <input class="input" type="password" id="claim-pass" autocomplete="new-password">
-          <p class="field-hint">Не короче 6 символов.</p>
+          <input class="input" type="password" id="claim-pass" autocomplete="new-password" minlength="8">
+          <p class="field-hint">Не короче 8 символов.</p>
         </div>
         <div class="field">
           <label class="field-label" for="claim-pass2">Пароль ещё раз</label>
-          <input class="input" type="password" id="claim-pass2" autocomplete="new-password">
+          <input class="input" type="password" id="claim-pass2" autocomplete="new-password" minlength="8">
         </div>
         <p class="form-error" id="claim-error" role="alert" hidden></p>
         <button class="btn btn-primary btn-block" type="submit">Получить доступ</button>
@@ -76,7 +76,7 @@
   </div>
 
   <script src="/backend-config.js?v=14" defer></script>
-  <script src="/backend.js?v=15" defer></script>
-  <script src="/claim.js?v=14" defer></script>
+  <script src="/backend.js?v=16" defer></script>
+  <script src="/claim.js?v=15" defer></script>
 </body>
 </html>

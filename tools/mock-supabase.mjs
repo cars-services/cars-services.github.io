@@ -546,8 +546,12 @@ export async function startMock(options = {}) {
         const body = await bodyOf();
         const slug = String(body.p_slug || "");
         if (!state.tenants.has(slug)) return json(res, 404, { code: "site_not_found", message: "unknown_site" });
+        const email = String(body.p_email || "").trim().toLowerCase();
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return json(res, 400, { code: "bad_email", message: "bad_email" });
+        }
         const token = crypto.randomBytes(24).toString("base64url");
-        state.invites.set(token, { slug, expires_at: Date.now() + 7 * DAY });
+        state.invites.set(token, { slug, email: email || null, expires_at: Date.now() + 7 * DAY });
         return json(res, 200, token);
       }
 
@@ -557,7 +561,11 @@ export async function startMock(options = {}) {
         const body = await bodyOf();
         const token = String(body.p_token || "");
         const invite = state.invites.get(token);
-        if (!invite || invite.expires_at < Date.now()) {
+        if (!invite) return json(res, 400, { code: "invite_invalid", message: "invite_invalid" });
+        if (invite.expires_at < Date.now()) {
+          return json(res, 400, { code: "invite_expired", message: "invite_expired" });
+        }
+        if (invite.email && invite.email !== String(owner).toLowerCase()) {
           return json(res, 400, { code: "invite_invalid", message: "invite_invalid" });
         }
         if (!state.tenants.has(invite.slug)) {

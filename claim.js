@@ -4,6 +4,13 @@
 (function () {
   "use strict";
 
+  /* На GitHub Pages нельзя выставить X-Frame-Options, поэтому не даём
+     встроить страницу в чужой iframe. */
+  if (window.top !== window.self) {
+    try { window.top.location.replace(window.self.location.href); } catch (e) { /* cross-origin */ }
+    document.documentElement.style.visibility = "hidden";
+  }
+
   var Backend = window.GarantBackend;
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   /* Приглашение переживает письмо: Supabase может вернуть человека не на
@@ -80,7 +87,7 @@
     var pass2 = $("claim-pass2").value;
 
     if (!EMAIL_RE.test(email)) { fail("claim-error", "Проверьте email."); return; }
-    if (pass.length < 6) { fail("claim-error", "Пароль короче 6 символов."); return; }
+    if (pass.length < 8) { fail("claim-error", "Пароль короче 8 символов."); return; }
     if (pass !== pass2) { fail("claim-error", "Пароли не совпадают."); return; }
     fail("claim-error", "");
 

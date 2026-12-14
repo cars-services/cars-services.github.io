@@ -167,9 +167,15 @@ window.GarantBackend = (function () {
     bad_slug: "Адрес сайта: латиница, цифры и дефис, 2–39 символов.",
     reserved_slug: "Этот адрес занят служебной страницей. Выберите другой.",
     slug_taken: "Такой адрес уже занят другим сайтом.",
+    rate_limited: "Слишком много заявок. Попробуйте позже или позвоните нам.",
+    bad_data: "Некорректные данные сайта. Обновите страницу и попробуйте снова.",
+    data_too_large: "Данные сайта слишком большие. Сократите тексты или число услуг.",
+    bad_email: "Проверьте email.",
     forbidden: "Недостаточно прав.",
     auth_required: "Войдите в панель.",
     invite_invalid: "Ссылка-приглашение недействительна или уже использована.",
+    invite_expired: "Срок действия ссылки-приглашения истёк. Попросите новую.",
+    account_blocked: "Учётная запись отключена. Обратитесь к владельцу платформы.",
     user_not_found: "Пользователя с таким email нет. Сначала зарегистрируйте его.",
     email_mismatch: "Назначить мастером можно только себя.",
     cannot_modify_self: "Нельзя изменить собственную учётку.",
@@ -297,7 +303,7 @@ window.GarantBackend = (function () {
           return { ok: false, status: 409, data: { message: "Такой email уже зарегистрирован. Войдите с паролем." } };
         }
         if (/at least 6/i.test(text)) {
-          return { ok: false, status: 422, data: { message: "Пароль должен быть не короче 6 символов." } };
+          return { ok: false, status: 422, data: { message: "Пароль должен быть не короче 8 символов." } };
         }
         if (/signups not allowed|signup is disabled/i.test(text)) {
           return { ok: false, status: 403, data: { message: "Создание аккаунтов сейчас закрыто. Воспользуйтесь ссылкой-приглашением." } };
@@ -440,8 +446,10 @@ window.GarantBackend = (function () {
     });
   }
 
-  function invite(siteSlug) {
-    return rpc("admin_invite", { p_slug: siteSlug }, { auth: true }).then(function (res) {
+  function invite(siteSlug, email) {
+    var body = { p_slug: siteSlug };
+    if (email) body.p_email = email;
+    return rpc("admin_invite", body, { auth: true }).then(function (res) {
       if (!res.ok) return rpcError(res.data, "Не удалось создать приглашение.");
       return { ok: true, status: 200, data: { token: String(res.data || "") } };
     });
@@ -516,7 +524,7 @@ window.GarantBackend = (function () {
         if (!res.ok) {
           var text = errorText(res.data);
           if (/should be different/i.test(text)) text = "Новый пароль совпадает с текущим.";
-          if (/at least 6/i.test(text)) text = "Пароль должен быть не короче 6 символов.";
+          if (/at least 6/i.test(text)) text = "Пароль должен быть не короче 8 символов.";
           return { ok: false, status: res.status, data: { message: text || "Не удалось сменить пароль." } };
         }
         return req("/auth/v1/logout?scope=global", { method: "POST", token: token }).then(function () {
@@ -542,7 +550,7 @@ window.GarantBackend = (function () {
       if (!res.ok) {
         var text = errorText(res.data);
         if (/should be different/i.test(text)) text = "Новый пароль совпадает с текущим.";
-        if (/at least 6/i.test(text)) text = "Пароль должен быть не короче 6 символов.";
+        if (/at least 6/i.test(text)) text = "Пароль должен быть не короче 8 символов.";
         return { ok: false, status: res.status, data: { message: text || "Не удалось сохранить пароль." } };
       }
       return { ok: true, status: 200, data: null };

@@ -2,6 +2,13 @@
 (function () {
   "use strict";
 
+  /* На GitHub Pages нельзя выставить X-Frame-Options, поэтому не даём
+     встроить страницу в чужой iframe. */
+  if (window.top !== window.self) {
+    try { window.top.location.replace(window.self.location.href); } catch (e) { /* cross-origin */ }
+    document.documentElement.style.visibility = "hidden";
+  }
+
   var CLIENT_KEY = "garant:client";
   var LEGACY_KEYS = ["garant:bookings", "avtomasterskaya:bookings", "garant:settings", "garant:pass"];
 

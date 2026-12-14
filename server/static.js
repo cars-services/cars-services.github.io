@@ -23,6 +23,8 @@ const MIME = {
 const DENY_PREFIXES = [
   "/data",
   "/server",
+  "/supabase",
+  "/tests",
   "/tools",
   "/shots",
   "/node_modules",
