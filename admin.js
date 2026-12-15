@@ -1032,10 +1032,10 @@
     state.services = state.services.map(function (svc) {
       return {
         id: svc.id,
-        name: svc.name.trim().slice(0, 120),
-        desc: (svc.desc || "").trim().slice(0, 400),
-        price: svc.price.trim().slice(0, 60),
-        photo: (svc.photo || "").trim().slice(0, 400)
+        name: svc.name.trim().slice(0, 60),
+        desc: (svc.desc || "").trim().slice(0, 200),
+        price: svc.price.trim().slice(0, 40),
+        photo: (svc.photo || "").trim().slice(0, 300)
       };
     });
 
