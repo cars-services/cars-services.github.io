@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; manifest-src 'self' blob: data:; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; manifest-src 'self' blob: data:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co">
   <title>Запись в автосервис</title>
   <meta name="description" content="Запись в автосервис: выберите день, оставьте телефон, мы перезвоним.">
   <meta name="theme-color" content="#0a0b0d">
@@ -17,10 +17,10 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Шрифты лежат рядом с сайтом: свой CSP без чужих хостов, офлайн работает.
+       Кириллица грузится первой, латиница — только если понадобится. -->
+  <link rel="preload" href="/assets/fonts/oswald-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 
   <!-- Критический стиль: работает, даже если styles.css пришёл из старого
        кэша. Пока данных сайта нет, шаблон не показываем, иначе на чужом
@@ -30,7 +30,7 @@
       visibility: hidden;
     }
   </style>
-  <link rel="stylesheet" href="/styles.css?v=20">
+  <link rel="stylesheet" href="/styles.css?v=21">
 </head>
 <body>
   <!-- Голый корень домена: только текст, без шапки и данных сайта. -->
@@ -96,6 +96,8 @@
             <div class="hero-media" id="hero-media" hidden>
               <img id="hero-photo" alt="" width="1200" height="800" fetchpriority="high" decoding="async">
             </div>
+            <!-- Сцена рисуется только на широких экранах: на телефоне остаётся фото. -->
+            <canvas class="hero-scene" id="hero-scene" aria-hidden="true"></canvas>
             <div class="hero-body">
               <p class="eyebrow">Автосервис</p>
               <h1 id="hero-title">Записаться в <span class="t-accent">сервис</span></h1>
@@ -306,5 +308,7 @@
   <script src="/backend.js?v=16" defer></script>
   <script src="/theme.js?v=15" defer></script>
   <script src="/app.js?v=19" defer></script>
+  <script src="/motion.js?v=1" defer></script>
+  <script src="/scene.js?v=1" defer></script>
 </body>
 </html>

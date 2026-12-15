@@ -41,7 +41,7 @@ const MIME = {
   ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
   ".webmanifest": "application/manifest+json", ".json": "application/json",
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
-  ".ico": "image/x-icon", ".webp": "image/webp"
+  ".ico": "image/x-icon", ".webp": "image/webp", ".woff2": "font/woff2"
 };
 
 const sha256 = (v) => crypto.createHash("sha256").update(v).digest("hex");

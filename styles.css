@@ -2164,3 +2164,901 @@ select.input {
 @media (min-width: 900px) and (max-width: 1199px) {
   .days { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* ==========================================================================
+   SPATIAL GARAGE — слой 3: глубина, стекло, свет и движение.
+   Пространство вместо плоскости: сцена с перспективой, парящие стеклянные
+   панели, свет, который следует за курсором, и шрифты с кириллицей,
+   которые лежат рядом с сайтом, а не на чужом CDN.
+   ========================================================================== */
+
+/* ---------- Шрифты (self-hosted: CSP остаётся строгим, офлайн работает) ---------- */
+
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/oswald-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/oswald-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/onest-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/onest-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- Токены ---------- */
+
+:root {
+  --bg: #050608;
+  --bg-soft: #0a0c11;
+  --surface: #0f1218;
+  --surface-2: #151922;
+  --line: rgba(255, 255, 255, 0.075);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --text: #f6f7fa;
+  --muted: #9ea6b3;
+  --muted-2: #7b8390;
+  --radius: 26px;
+  --radius-sm: 14px;
+  --bar-h: 64px;
+  --tabs-h: 64px;
+  --shadow: 0 40px 110px -30px rgba(0, 0, 0, 0.92);
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-deep: rgba(10, 12, 16, 0.66);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --ease: cubic-bezier(0.22, 0.68, 0, 1);
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Oswald", "Arial Narrow", system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-body);
+  letter-spacing: -0.006em;
+  background-color: var(--bg);
+}
+
+::selection {
+  background: rgba(var(--accent-rgb), 0.32);
+  color: #fff;
+}
+
+/* ---------- Пространство: перспективный пол и свет ---------- */
+
+.app::before {
+  inset: -22% -12% auto;
+  height: 880px;
+  background:
+    radial-gradient(42% 52% at 14% -4%, rgba(var(--accent-rgb), 0.2), transparent 70%),
+    radial-gradient(38% 46% at 88% 2%, rgba(88, 116, 255, 0.11), transparent 72%),
+    radial-gradient(60% 40% at 50% 108%, rgba(var(--accent-rgb), 0.06), transparent 70%);
+}
+
+.app::after {
+  opacity: 0.5;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 84px 84px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, transparent 58%);
+  mask-image: linear-gradient(to bottom, #000 0, transparent 58%);
+}
+
+/* Пол гаража: уходящая в перспективу сетка внизу экрана.
+   Только на экране записи — на остальных она мешала бы карточкам. */
+body[data-screen="zapis"] .app-main::after {
+  content: "";
+  position: fixed;
+  left: 50%;
+  bottom: -32vh;
+  width: 180vw;
+  height: 62vh;
+  z-index: -1;
+  pointer-events: none;
+  transform: translateX(-50%) perspective(620px) rotateX(66deg);
+  transform-origin: 50% 100%;
+  background-image:
+    linear-gradient(rgba(var(--accent-rgb), 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--accent-rgb), 0.16) 1px, transparent 1px);
+  background-size: 92px 92px;
+  -webkit-mask-image: radial-gradient(60% 70% at 50% 100%, #000, transparent 74%);
+  mask-image: radial-gradient(60% 70% at 50% 100%, #000, transparent 74%);
+  opacity: 0.42;
+}
+
+/* Индикатор прокрутки: тонкая линия света вверху окна. */
+.scroll-line {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  height: 2px;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent, var(--accent));
+  box-shadow: 0 0 18px 1px rgba(var(--accent-rgb), 0.45);
+  transition: opacity 0.3s ease;
+}
+
+/* ---------- Типографика ---------- */
+
+h1,
+.hero-card h1,
+.screen-head h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.004em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.hero-card h1 {
+  max-width: 11ch;
+  margin: 20px 0 16px;
+  font-size: clamp(46px, 5.3vw, 82px);
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+.screen-head h1 {
+  font-size: clamp(40px, 6vw, 64px);
+}
+
+.booking-head h2 {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 0.016em;
+  line-height: 1;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.16em;
+}
+
+.eyebrow,
+.booking-kicker,
+.field-label,
+.contact-label,
+.trust-num,
+.bookings-count {
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.t-accent {
+  color: var(--accent);
+  text-shadow: 0 0 42px rgba(var(--accent-rgb), 0.4);
+}
+
+/* ---------- Шапка: парящая стеклянная панель ---------- */
+
+.app-bar {
+  top: 0;
+  padding: 10px 16px 0;
+  border: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.app-bar-inner {
+  height: var(--bar-h);
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(9, 11, 15, 0.58);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
+  box-shadow:
+    0 24px 60px -30px rgba(0, 0, 0, 0.95),
+    var(--edge);
+  transition: box-shadow 0.3s ease, background 0.3s ease;
+}
+
+.app-bar.is-scrolled .app-bar-inner {
+  background: rgba(9, 11, 15, 0.84);
+  box-shadow:
+    0 28px 70px -28px rgba(0, 0, 0, 1),
+    0 0 0 1px rgba(var(--accent-rgb), 0.1),
+    var(--edge);
+}
+
+.brand-mark {
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, var(--accent-hover), var(--accent), #ff9a5e, var(--accent));
+  box-shadow:
+    0 10px 26px -6px rgba(var(--accent-rgb), 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.nav-tab {
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+
+.nav-tab.is-active {
+  color: #fff;
+  background: rgba(var(--accent-rgb), 0.16);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--accent-rgb), 0.32),
+    0 6px 22px -8px rgba(var(--accent-rgb), 0.6);
+}
+
+.status-dot {
+  background: var(--ok);
+  animation: live-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(61, 220, 151, 0.1); }
+  50% { box-shadow: 0 0 0 6px rgba(61, 220, 151, 0.05); }
+}
+
+/* ---------- Кнопки: свет изнутри ---------- */
+
+.btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  font-weight: 600;
+  isolation: isolate;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #ff8a52, var(--accent) 58%, #e94c11);
+  color: #1a0a02;
+  box-shadow:
+    0 20px 44px -18px rgba(var(--accent-rgb), 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+}
+
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 34%, rgba(255, 255, 255, 0.6) 50%, transparent 66%);
+  transform: translateX(-130%);
+  transition: transform 0.75s var(--ease);
+}
+
+.btn-primary:hover::after { transform: translateX(130%); }
+
+.btn-primary:hover {
+  background: linear-gradient(180deg, #ff9a68, var(--accent-hover) 58%, #f05212);
+  box-shadow:
+    0 24px 52px -16px rgba(var(--accent-rgb), 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btn-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  box-shadow: var(--edge);
+}
+
+.btn-ghost:hover {
+  border-color: rgba(var(--accent-rgb), 0.4);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+.call-btn {
+  border-radius: 999px;
+}
+
+/* ---------- Экран записи: сцена ---------- */
+
+.app-main {
+  padding: 34px 28px 64px;
+}
+
+.zapis-layout {
+  gap: 26px;
+}
+
+.hero-card {
+  min-height: 640px;
+  border-radius: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(120% 90% at 88% 8%, rgba(var(--accent-rgb), 0.24), transparent 58%),
+    radial-gradient(90% 70% at 4% 100%, rgba(72, 100, 255, 0.14), transparent 62%),
+    linear-gradient(155deg, #13171f, #06070a 68%);
+  box-shadow:
+    var(--shadow),
+    var(--edge),
+    0 0 0 1px rgba(255, 255, 255, 0.03);
+  transition: transform 0.6s var(--ease), box-shadow 0.6s var(--ease);
+}
+
+/* Наклон включаем только там, где есть мышь и место: на телефоне
+   и на тачбуках без hover трансформация лишь мылит текст. */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .hero-card {
+    transform:
+      perspective(1500px)
+      rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg));
+    will-change: transform;
+  }
+}
+
+/* Свет под курсором: панель ловит его, как металл в цеху. */
+.hero-card::before,
+.booking-card::after,
+.service-card::after,
+.contact-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px 420px at var(--mx, 50%) var(--my, 40%),
+    rgba(var(--accent-rgb), 0.16),
+    transparent 68%
+  );
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.hero-card:hover::before,
+.hero-card:focus-within::before,
+.booking-card:hover::after,
+.booking-card:focus-within::after,
+.service-card:hover::after,
+.service-card:focus-within::after,
+.contact-row:hover::after,
+.contact-row:focus-within::after {
+  opacity: 1;
+}
+
+.hero-media img {
+  filter: saturate(0.8) contrast(1.08) brightness(0.88);
+  transform: scale(1.06) translate3d(0, var(--parallax, 0px), 0);
+}
+
+/* Затемнение только там, где лежит текст: слева внизу. Сверху и справа
+   фото остаётся видимым — иначе герой превращается в чёрную плиту. */
+.hero-media::after {
+  background:
+    linear-gradient(to top, #05070a 0%, rgba(5, 7, 10, 0.88) 26%, rgba(5, 7, 10, 0.34) 56%, rgba(5, 7, 10, 0.04) 82%),
+    linear-gradient(100deg, rgba(5, 7, 10, 0.58) 0%, rgba(5, 7, 10, 0.08) 42%, rgba(5, 7, 10, 0.34) 100%);
+}
+
+/* Сцена: схема колеса на canvas. Живёт только там, где есть место. */
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 0.9s var(--ease), transform 1.2s var(--ease);
+}
+
+.hero-card.is-live .hero-scene {
+  opacity: 1;
+  transform: none;
+}
+
+.hero-card.is-live .hero-media img {
+  filter: saturate(0.72) contrast(1.06) brightness(0.8);
+}
+
+.hero-body {
+  z-index: 2;
+  padding: 40px;
+}
+
+.hero-body .eyebrow {
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.14);
+  border-color: rgba(var(--accent-rgb), 0.32);
+  box-shadow: 0 8px 26px -14px rgba(var(--accent-rgb), 0.9);
+}
+
+.hero-tagline {
+  color: #c8ced8;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.fact {
+  border-color: rgba(255, 255, 255, 0.11);
+  background: rgba(6, 8, 12, 0.5);
+  transition: border-color 0.2s ease, transform 0.2s var(--ease);
+}
+
+.fact:hover {
+  border-color: rgba(var(--accent-rgb), 0.4);
+  transform: translateY(-2px);
+}
+
+/* ---------- Карточка записи: парящее стекло ---------- */
+
+.booking-card {
+  border-radius: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.014) 44%),
+    rgba(10, 12, 16, 0.72);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  backdrop-filter: blur(30px) saturate(150%);
+  box-shadow:
+    0 44px 120px -34px rgba(0, 0, 0, 1),
+    var(--edge);
+}
+
+.booking-card::before {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.85), transparent);
+}
+
+.booking-card::after {
+  z-index: 0;
+  background: radial-gradient(
+    340px 340px at var(--mx, 50%) var(--my, 0%),
+    rgba(var(--accent-rgb), 0.12),
+    transparent 70%
+  );
+}
+
+.booking-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.input {
+  border-radius: 15px;
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.input:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.input:focus {
+  border-color: rgba(var(--accent-rgb), 0.6);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow:
+    0 0 0 4px rgba(var(--accent-rgb), 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.days {
+  padding: 3px 3px 8px;
+  gap: 9px;
+}
+
+.day {
+  border-radius: 18px;
+  border-color: rgba(255, 255, 255, 0.09);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+  box-shadow: var(--edge);
+  transition:
+    transform 0.2s var(--ease),
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .day:hover {
+    transform: translateY(-3px);
+    border-color: rgba(var(--accent-rgb), 0.45);
+    box-shadow:
+      0 16px 30px -18px rgba(var(--accent-rgb), 0.8),
+      var(--edge);
+  }
+}
+
+.day.is-today:not([aria-pressed="true"]) {
+  border-color: rgba(var(--accent-rgb), 0.34);
+  background: rgba(var(--accent-rgb), 0.07);
+}
+
+.day[aria-pressed="true"] {
+  background: linear-gradient(180deg, #ff8a52, var(--accent) 62%, #ea4f13);
+  box-shadow:
+    0 18px 38px -14px rgba(var(--accent-rgb), 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.day .num {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Процесс записи ---------- */
+
+.trust-row {
+  border-radius: 26px;
+  border-color: rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--edge);
+}
+
+.trust-item {
+  transition: background 0.25s ease;
+}
+
+.trust-item:hover {
+  background: rgba(var(--accent-rgb), 0.05);
+}
+
+.trust-num {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 20px rgba(var(--accent-rgb), 0.55);
+}
+
+.trust-copy strong {
+  font-weight: 600;
+}
+
+/* ---------- Внутренние экраны ---------- */
+
+.screen > * {
+  animation: screen-in 0.42s var(--ease) both;
+}
+
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.screen-head {
+  margin-bottom: 26px;
+}
+
+.lead {
+  color: var(--muted);
+}
+
+/* Услуги: карточки-витрины */
+.services {
+  gap: 14px;
+}
+
+.service-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  border-color: rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012)),
+    #0b0e13;
+  box-shadow: var(--edge);
+  transition: transform 0.22s var(--ease), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.service-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(var(--accent-rgb), 0.36);
+  box-shadow:
+    0 30px 60px -28px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(var(--accent-rgb), 0.12);
+}
+
+.service-media {
+  border-radius: 16px;
+}
+
+.service-title {
+  font-weight: 600;
+  letter-spacing: -0.008em;
+}
+
+.service-card .price,
+.price {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Контакты */
+.contact-row {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  border-color: rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012)),
+    #0b0e13;
+  box-shadow: var(--edge);
+}
+
+.contact-ico {
+  border-radius: 50%;
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  background: radial-gradient(120% 120% at 30% 20%, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-rgb), 0.06));
+  box-shadow: 0 12px 30px -14px rgba(var(--accent-rgb), 0.85);
+}
+
+.contact-value {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Мои записи */
+.my-bookings {
+  border-radius: 26px;
+  border-color: rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012)),
+    #0b0e13;
+  box-shadow: var(--edge);
+}
+
+.booking-item {
+  border-radius: 18px;
+  border-color: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.028);
+  box-shadow: var(--edge);
+  transition: border-color 0.2s ease, transform 0.2s var(--ease);
+}
+
+.booking-item:hover {
+  border-color: rgba(var(--accent-rgb), 0.3);
+  transform: translateY(-2px);
+}
+
+.booking-item-date {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.cancel-btn {
+  border-radius: 999px;
+}
+
+.empty-state {
+  border-radius: 28px;
+  border-color: rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(90% 90% at 50% 0%, rgba(var(--accent-rgb), 0.09), transparent 70%),
+    #0a0d12;
+  box-shadow: var(--edge);
+}
+
+.empty-state h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* Подтверждение */
+.confirm-icon {
+  border-radius: 50%;
+  background: radial-gradient(120% 120% at 30% 20%, rgba(61, 220, 151, 0.28), rgba(61, 220, 151, 0.1));
+  box-shadow: 0 16px 36px -18px rgba(61, 220, 151, 0.8);
+}
+
+.confirm h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* ---------- Подвал ---------- */
+
+.site-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.014));
+}
+
+.footer-col h2 {
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.footer-link {
+  transition: color 0.18s ease, transform 0.18s var(--ease);
+}
+
+.footer-link:hover {
+  color: var(--accent);
+  transform: translateX(2px);
+}
+
+.owner-link {
+  transition: color 0.18s ease;
+}
+
+.owner-link:hover {
+  color: var(--accent);
+}
+
+/* ---------- PWA-навигация: парящая капсула ---------- */
+
+@media (max-width: 899px) {
+  .app-bar {
+    padding: 8px 12px 0;
+  }
+
+  .app-bar-inner {
+    height: 58px;
+    padding: 0 14px;
+  }
+
+  .tab-bar {
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    padding-bottom: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 24px;
+    background: rgba(9, 11, 15, 0.8);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    backdrop-filter: blur(28px) saturate(160%);
+    box-shadow:
+      0 26px 60px -20px rgba(0, 0, 0, 0.95),
+      var(--edge);
+  }
+
+  .tab-item {
+    min-height: 58px;
+    font-weight: 500;
+  }
+
+  .tab-item.is-active::before {
+    display: none;
+  }
+
+  .tab-item.is-active::after {
+    content: "";
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px 1px rgba(var(--accent-rgb), 0.9);
+  }
+
+  .site-footer {
+    padding-bottom: calc(var(--tabs-h) + 40px + env(safe-area-inset-bottom));
+  }
+
+  .footer-bottom {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .app-main {
+    padding: 22px 16px 40px;
+  }
+
+  .hero-card {
+    min-height: 470px;
+    border-radius: 28px;
+  }
+
+  .hero-body {
+    padding: 26px 22px;
+  }
+
+  .hero-card h1 {
+    font-size: clamp(38px, 10.4vw, 54px);
+  }
+
+  .booking-card {
+    border-radius: 28px;
+  }
+
+  .brand-name {
+    font-size: 13.5px;
+    letter-spacing: 0.13em;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (min-width: 900px) {
+  .hero-card:hover {
+    box-shadow:
+      0 52px 130px -40px rgba(0, 0, 0, 1),
+      0 0 0 1px rgba(var(--accent-rgb), 0.12),
+      var(--edge);
+  }
+}
+
+/* ---------- Движение: появление при прокрутке ---------- */
+
+.rv {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.7s var(--ease),
+    transform 0.7s var(--ease);
+  transition-delay: var(--rv-delay, 0ms);
+}
+
+.rv.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Меньше движения — меньше эффектов ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .rv { opacity: 1; transform: none; transition: none; }
+  .screen > * { animation: none; }
+  .hero-card { transform: none; transition: none; }
+  .hero-media img { transform: none; }
+  .hero-scene { display: none; }
+  .status-dot { animation: none; }
+  .btn-primary::after { display: none; }
+  .scroll-line { display: none; }
+}
+
+/* Без backdrop-filter стекло остаётся читаемым. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-bar-inner { background: rgba(9, 11, 15, 0.94); }
+  .booking-card { background: #0c0f14; }
+  .tab-bar { background: rgba(9, 11, 15, 0.97); }
+}
+
+/* Клавиатурный фокус заметнее на тёмном стекле. */
+:focus-visible {
+  outline-color: var(--accent);
+  outline-offset: 3px;
+}

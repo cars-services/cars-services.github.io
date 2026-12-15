@@ -254,3 +254,49 @@ test("админка — устанавливаемое PWA со своим ма
   assert.match(sw, /url\.pathname === "\/admin\.html"/);
   assert.match(sw, /caches\.match\(req, \{ ignoreSearch: true \}\)/);
 });
+
+
+test("шрифты лежат на своём домене: без Google Fonts и с открытым CSP", () => {
+  const { statSync } = require("node:fs");
+  const { join } = require("node:path");
+  for (const page of ["index.html", "404.html"]) {
+    const html = read(page);
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/, page + ": чужой CDN");
+    assert.match(html, /font-src 'self'/, page + ": CSP должен разрешать только свои шрифты");
+    assert.match(html, /preload[^>]+oswald-cyrillic\.woff2/, page + ": прелоад кириллицы");
+    assert.match(html, /rel="stylesheet" href="\/styles\.css\?v=\d+"/, page);
+  }
+
+  const css = read("styles.css");
+  for (const file of ["oswald-cyrillic", "oswald-latin", "onest-cyrillic", "onest-latin"]) {
+    assert.match(css, new RegExp("/assets/fonts/" + file + "\.woff2"), file + ": нет @font-face");
+    const size = statSync(join(__dirname, "..", "assets", "fonts", file + ".woff2")).size;
+    assert.ok(size > 4000, file + ": файл шрифта подозрительно мал");
+  }
+  /* Кириллица идёт первым диапазоном: латиница не должна грузиться ради русских букв. */
+  assert.match(css, /unicode-range:\s*U\+0301,\s*U\+0400-045F/);
+  assert.match(css, /--font-display:\s*"Oswald"/);
+  assert.match(css, /--font-body:\s*"Onest"/);
+});
+
+test("сцена и движение — отдельные необязательные скрипты, закэшированы в sw", () => {
+  const html = read("index.html");
+  assert.match(html, /<canvas class="hero-scene" id="hero-scene" aria-hidden="true">/);
+  assert.match(html, /<script src="\/motion\.js\?v=\d+" defer><\/script>/);
+  assert.match(html, /<script src="\/scene\.js\?v=\d+" defer><\/script>/);
+
+  const sw = read("sw.js");
+  for (const file of ["/motion.js", "/scene.js", "/assets/fonts/oswald-cyrillic.woff2", "/assets/fonts/onest-cyrillic.woff2"]) {
+    assert.ok(sw.includes('"' + file + '"'), "sw.js: нет в предзагрузке " + file);
+  }
+
+  /* Сцена не должна включаться на телефоне и при отключённом движении. */
+  const scene = read("scene.js");
+  assert.match(scene, /prefers-reduced-motion: reduce/);
+  assert.match(scene, /min-width: 900px/);
+  assert.match(scene, /saveData/);
+
+  const motion = read("motion.js");
+  assert.match(motion, /prefers-reduced-motion: reduce/);
+  assert.match(motion, /IntersectionObserver/);
+});
