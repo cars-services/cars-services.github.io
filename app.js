@@ -269,7 +269,10 @@
       root.setProperty("--accent-soft", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.13)");
       root.setProperty("--accent-ink", inkFor(color, rgb));
     }
-    if (window.GarantTheme) GarantTheme.favicon(color);
+    if (window.GarantTheme) {
+      GarantTheme.favicon(color);
+      GarantTheme.logo(color);
+    }
   }
 
   function applyBrandName(name) {

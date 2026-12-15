@@ -135,6 +135,12 @@ button { font: inherit; color: inherit; }
 
 .brand-mark svg { width: 19px; height: 19px; fill: currentColor; stroke: none; }
 
+.brand-mark img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
 .brand-name {
   font: 700 17px/1 var(--font-display);
   letter-spacing: 0.07em;
@@ -1123,6 +1129,11 @@ body {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.brand-mark img {
+  width: 26px;
+  height: 26px;
 }
 
 .brand-name {
@@ -3010,6 +3021,11 @@ h1,
   .brand-mark {
     width: 34px;
     height: 34px;
+  }
+
+  .brand-mark img {
+    width: 24px;
+    height: 24px;
   }
 }
 

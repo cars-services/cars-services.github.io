@@ -44,6 +44,42 @@ window.GarantTheme = (function () {
     return "data:image/svg+xml," + encodeURIComponent(svg);
   }
 
+  /* Знак сайта для логотипа в шапке и подвале. Отдельный от иконки вкладки:
+     у той оранжевый фон с тёмной шестернёй, а в логотипе цветная плашка
+     с белой шестернёй. Кружок уже, чем у иконки приложения. */
+  function logoSvg(color) {
+    var ray = '<polygon points="' + RAYS.map(function (r) {
+      return r.map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+    }).join(" ") + '"/>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+      '<g fill="#ffffff"><circle cx="256" cy="256" r="150"/>' + ray + '</g>' +
+      '<circle cx="256" cy="256" r="78" fill="' + color + '"/></svg>';
+  }
+
+  /* Ставит знак сайта во все .brand-mark. Потом приходит база с цветом
+     акцента — знак перекрашивается под него. */
+  function logo(color) {
+    if (!isAccent(color)) return false;
+    var src = dataSvg(logoSvg(color.trim()));
+    var marks = document.querySelectorAll(".brand-mark");
+    var found = false;
+    for (var i = 0; i < marks.length; i++) {
+      var img = marks[i].querySelector("img");
+      if (!img) {
+        img = document.createElement("img");
+        img.alt = "";
+        img.width = 24;
+        img.height = 24;
+        marks[i].appendChild(img);
+      }
+      img.setAttribute("src", src);
+      var svg = marks[i].querySelector("svg");
+      if (svg) svg.setAttribute("hidden", "");
+      found = true;
+    }
+    return found;
+  }
+
   /* Перекрашивает все <link rel="icon">; если их нет — создаёт ссылку. */
   function favicon(color) {
     if (!isAccent(color)) return false;
@@ -201,5 +237,5 @@ window.GarantTheme = (function () {
     return true;
   }
 
-  return { favicon: favicon, manifest: manifest };
+  return { favicon: favicon, logo: logo, manifest: manifest };
 })();
