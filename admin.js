@@ -371,8 +371,23 @@
   function buildServiceRow(svc, i) {
     var card = el("div", "service-editor");
     var preview = el("div", "preview");
+    var thumb = el("div", "service-editor-thumb");
+    var thumbImg = el("img", "service-editor-thumb-img");
+    thumbImg.alt = "";
+    thumb.appendChild(thumbImg);
+    var thumbEmpty = el("span", "service-editor-thumb-empty", "нет фото");
+    thumb.appendChild(thumbEmpty);
+
+    function setThumb(src) {
+      var ok = isSafeImage(src);
+      thumbImg.src = ok ? imageHref(src) : "";
+      thumbImg.hidden = !ok;
+      thumbEmpty.hidden = ok;
+    }
+    setThumb(svc.photo);
 
     var head = el("div", "service-editor-head");
+    head.appendChild(thumb);
     head.appendChild(el("span", "service-editor-num", String(i + 1).padStart(2, "0")));
     var summary = el("div", "service-editor-summary");
     summary.appendChild(el("span", "service-editor-name", svc.name && svc.name.trim() ? svc.name.trim() : "Без названия"));
@@ -441,6 +456,7 @@
     urlInput.addEventListener("input", function () {
       state.services[i].photo = urlInput.value.trim();
       renderPreview(preview, urlInput.value);
+      setThumb(urlInput.value);
     });
     body.appendChild(field("Фото (URL)", urlInput));
 
@@ -455,6 +471,7 @@
         state.services[i].photo = url;
         urlInput.value = url;
         renderPreview(preview, url);
+        setThumb(url);
         showStatus("services-status", "Фото загружено. Не забудьте сохранить услуги.", 4000);
       }).catch(function (err) {
         showStatus("services-status", err.message || "Не удалось загрузить фото.", 4000);
