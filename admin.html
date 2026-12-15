@@ -17,7 +17,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/admin-manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="admin.css?v=30">
+  <link rel="stylesheet" href="admin.css?v=31">
 </head>
 <body>
   <!-- Экран входа -->
@@ -162,7 +162,24 @@
           </div>
         </div>
         <div id="services-editor"></div>
-        <button class="btn btn-ghost" id="add-service" type="button">Добавить услугу</button>
+        <div class="services-toolbar">
+          <button class="btn btn-ghost" id="add-service" type="button">Добавить услугу</button>
+          <button class="btn btn-ghost" id="import-gis-toggle" type="button" aria-expanded="false" aria-controls="import-gis">Импорт услуг с 2ГИС</button>
+        </div>
+        <form class="import-gis" id="import-gis" hidden>
+          <label class="field-label" for="import-gis-url">Ссылка на прайс 2ГИС</label>
+          <div class="import-gis-row">
+            <input class="input" id="import-gis-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://2gis.ru/moscow/firm/70000001094098778/tab/prices/offer/70266204850061056">
+            <button class="btn btn-primary" id="import-gis-run" type="submit">Импортировать</button>
+          </div>
+          <p class="import-gis-hint" id="import-gis-hint">Вставьте ссылку на прайс или на оффер из 2ГИС — названия, цены, описания и фото подтянутся автоматически.</p>
+          <div class="import-gis-list" id="import-gis-list" hidden></div>
+          <div class="import-gis-actions" id="import-gis-actions" hidden>
+            <button class="btn btn-primary" id="import-gis-apply" type="button">Добавить выбранные</button>
+            <button class="btn btn-ghost" id="import-gis-cancel" type="button">Отмена</button>
+            <button class="btn btn-ghost" id="import-gis-select-all" type="button">Выбрать все</button>
+          </div>
+        </form>
         <div class="save-row">
           <button class="btn btn-primary" id="save-services" type="button">Сохранить услуги</button>
           <span class="save-status" id="services-status" role="status"></span>
@@ -396,6 +413,6 @@
   <script src="backend-config.js?v=14"></script>
   <script src="backend.js?v=16"></script>
   <script src="theme.js?v=17"></script>
-  <script src="admin.js?v=31"></script>
+  <script src="admin.js?v=32"></script>
 </body>
 </html>

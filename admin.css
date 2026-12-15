@@ -358,6 +358,81 @@ input[type="file"].input::file-selector-button {
   line-height: 1;
 }
 .preview { margin-top: 12px; }
+
+/* ---------- Импорт услуг с 2ГИС ---------- */
+.services-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.import-gis {
+  margin-bottom: 18px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: rgba(255, 255, 255, 0.02);
+}
+.import-gis[hidden] { display: none; }
+.import-gis .field-label { display: block; margin-bottom: 8px; }
+.import-gis-row { display: flex; gap: 10px; align-items: stretch; }
+.import-gis-row .input { flex: 1 1 auto; min-width: 0; }
+.import-gis-row .btn { flex: 0 0 auto; }
+.import-gis-hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.import-gis-list {
+  margin-top: 14px;
+  max-height: 340px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.import-gis-list[hidden] { display: none; }
+.import-gis-count {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.import-gis-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.import-gis-item:hover { border-color: rgba(var(--accent-rgb), 0.45); }
+.import-gis-check { flex: 0 0 auto; width: 18px; height: 18px; accent-color: var(--accent); }
+.import-gis-thumb {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.import-gis-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.import-gis-name { font-size: 14px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.import-gis-price { font-size: 12.5px; color: var(--accent); font-weight: 600; }
+.import-gis-desc { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.import-gis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.import-gis-actions[hidden] { display: none; }
+@media (max-width: 560px) {
+  .import-gis-row { flex-direction: column; }
+  .import-gis-row .btn { width: 100%; }
+}
 .preview-img {
   max-width: 240px;
   max-height: 150px;
