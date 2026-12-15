@@ -196,6 +196,8 @@ test("форма записи: поле «Другое» появляется п
     assert.match(html, /Уточните услугу/);
     assert.match(html, /Записаться в <span class="t-accent">сервис<\/span>/);
     assert.doesNotMatch(html, /Запишитесь на <span class="t-accent">ремонт/);
+    assert.match(html, /<h2 id="booking-title">Запись в сервис<\/h2>/);
+    assert.doesNotMatch(html, /Запись на ремонт<\/h2>/);
   }
 
   const app = read("app.js");
