@@ -432,6 +432,7 @@ input[type="file"].input::file-selector-button {
 .import-gis-manual { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .import-gis-manual > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
 .import-gis-manual[open] > summary { color: var(--text); }
+#import-gis-open { margin-top: 8px; display: inline-block; text-decoration: none; }
 .import-gis-paste {
   width: 100%;
   min-height: 90px;

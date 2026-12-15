@@ -17,7 +17,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/admin-manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="admin.css?v=32">
+  <link rel="stylesheet" href="admin.css?v=33">
 </head>
 <body>
   <!-- Экран входа -->
@@ -176,6 +176,7 @@
           <details class="import-gis-manual" id="import-gis-manual">
             <summary>Не загружается? Вставим текст страницы вручную</summary>
             <p class="import-gis-hint">Откройте ссылку на прайс в браузере, нажмите Ctrl+U (исходный код страницы), выделите всё (Ctrl+A) и скопируйте (Ctrl+C). Вставьте сюда текст и нажмите «Разобрать вставленное».</p>
+            <a class="btn btn-ghost" id="import-gis-open" href="https://2gis.ru/moscow" target="_blank" rel="noopener">Открыть страницу 2ГИС</a>
             <textarea class="input import-gis-paste" id="import-gis-paste" rows="4" spellcheck="false" placeholder="Сюда вставьте HTML страницы 2ГИС"></textarea>
             <div class="import-gis-row" style="margin-top:8px"><button class="btn btn-ghost" id="import-gis-paste-run" type="button">Разобрать вставленное</button></div>
           </details>
@@ -419,6 +420,6 @@
   <script src="backend-config.js?v=14"></script>
   <script src="backend.js?v=16"></script>
   <script src="theme.js?v=17"></script>
-  <script src="admin.js?v=33"></script>
+  <script src="admin.js?v=34"></script>
 </body>
 </html>

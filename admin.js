@@ -684,38 +684,70 @@
     return out;
   }
 
+  /* Разбор вставленного вручную текста. Годится и исходный код страницы
+     (там есть <article>, его разберёт gisParseArticles), и обычный текст,
+     скопированный с экрана: тогда название, цена и «₽» идут разными
+     строками, поэтому число и валюту склеиваем. */
+  var GIS_NUM_LINE_RE = /^\d[\d\s.]{0,15}$/;
+
   function gisFromText(html) {
-    var lines = gisDecode(html).split(/\n+/).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(function (s) { return s.length > 1; });
+    var s = String(html || "");
+    s = s.replace(/<script[\s\S]*?<\/script>/gi, " ")
+         .replace(/<style[\s\S]*?<\/style>/gi, " ")
+         .replace(/<\/(?:div|p|li|article|h\d|tr|section)>/gi, "\n")
+         .replace(/<br\s*\/?>/gi, "\n");
+    s = gisDecode(s.replace(/<[^>]+>/g, " "));
+    var lines = s.split(/\n+/).map(function (x) { return x.replace(/\s+/g, " ").trim(); }).filter(function (x) { return x.length > 0; });
     var out = [];
     var seen = {};
+    function addItem(name, priceText) {
+      var n = String(name || "").trim();
+      if (n.length < 3 || n.length > 120) return;
+      if (GIS_PRICE_RE.test(n) || GIS_NUM_LINE_RE.test(n)) return;
+      if (/^(цены|услуги|прайс|отзывы|меню|главная|записаться|показать)/i.test(n)) return;
+      var key = n.toLowerCase();
+      if (seen[key]) return;
+      var price = gisNormPrice(priceText);
+      if (!price) return;
+      seen[key] = true;
+      out.push({ name: n, price: price, desc: "", photo: "" });
+    }
     for (var i = 0; i < lines.length; i++) {
-      var price = GIS_PRICE_RE.exec(lines[i]);
-      if (!price) continue;
+      var line = lines[i];
+      var direct = GIS_PRICE_RE.exec(line);
       var name = "";
       for (var k = i - 1; k >= 0 && k >= i - 3; k--) {
         var cand = lines[k];
-        if (cand.length < 3 || cand.length > 90) continue;
-        if (GIS_PRICE_RE.test(cand)) continue;
-        if (/^(цены|услуги|прайс|отзывы|меню)/i.test(cand)) continue;
+        if (cand.length < 3 || cand.length > 120) continue;
+        if (GIS_PRICE_RE.test(cand) || GIS_NUM_LINE_RE.test(cand)) continue;
         name = cand;
         break;
       }
-      if (!name) continue;
-      var key = name.toLowerCase();
-      if (seen[key]) continue;
-      seen[key] = true;
-      out.push({ name: name, price: gisNormPrice(lines[i]), desc: "", photo: "" });
+      if (direct) {
+        // «Замена свечей 1 620 ₽» — название и цена в одной строке.
+        var beforePrice = line.slice(0, direct.index).replace(/[\s,;:—–-]+$/, "").trim();
+        if (beforePrice.length >= 3 && !GIS_NUM_LINE_RE.test(beforePrice)) addItem(beforePrice, line.slice(direct.index));
+        else addItem(name, line.slice(direct.index));
+        continue;
+      }
+      // Цена вида «3 780» отдельной строкой, а «₽» — следующей.
+      if (GIS_NUM_LINE_RE.test(line)) {
+        var next = lines[i + 1] || "";
+        if (/^(₽|руб\.?|р\.)$/i.test(next) || /^₽/.test(next)) {
+          addItem(name, line + " ₽");
+          i++;
+        }
+      }
     }
     return out;
   }
-
   function gisParsePage(html, offerId) {
+    /* Сначала настоящие карточки услуги: у них есть и цена, и описание.
+       Запасные разборщики включаются только если карточек не нашлось —
+       иначе они затирали бы хорошие данные пустыми описаниями. */
     var items = gisParseArticles(html);
-    if (items.length < 2) items = gisFromJson(html);
-    if (items.length < 2) {
-      var textItems = gisFromText(html);
-      if (textItems.length > items.length) items = textItems;
-    }
+    if (!items.length) items = gisFromJson(html);
+    if (!items.length) items = gisFromText(html);
     var seen = {};
     items = items.filter(function (it) {
       var k = String(it.name || "").trim().toLowerCase();
@@ -732,6 +764,16 @@
   function gisOfferScore(item, offerId) {
     var probe = String(item.desc || "") + " " + String(item.photo || "");
     return probe.indexOf(offerId) !== -1 ? 1 : 0;
+  }
+  /* Если прокси-сервисы не ответили, сразу раскрываем блок ручной вставки
+     и даём ссылку «открыть страницу», чтобы скопировать её исходный код. */
+  function gisOpenManual(parsed) {
+    var box = $("import-gis-manual");
+    if (box) box.open = true;
+    var link = $("import-gis-open");
+    if (link && parsed && parsed.href) link.href = parsed.href;
+    var ta = $("import-gis-paste");
+    if (ta) { try { ta.focus(); } catch (e) {} }
   }
   function gisRenderList() {
     var list = $("import-gis-list");
@@ -824,9 +866,10 @@
       hint.textContent = "Найдено " + items.length + " услуг. Снимите галочки с лишних и нажмите «Добавить выбранные».";
       gisRenderList();
     }).catch(function (err) {
-      hint.textContent = (err && err.message) || "Не удалось загрузить страницу 2ГИС.";
+      hint.textContent = "Ссылка не открылась: сервисы-посредники недоступны. Откройте блок ручной вставки ниже — этот способ работает всегда.";
       showStatus("services-status", "Импорт не удался.", 4000);
       gisRenderList();
+      gisOpenManual(parsed);
     }).then(function () {
       run.disabled = false;
     });
