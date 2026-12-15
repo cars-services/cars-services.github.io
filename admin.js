@@ -571,6 +571,17 @@
     if (s.length > 50000) return false;
     return /servicepipe|js-challenge|captcha|__captcha|spinner-container/i.test(s) && s.length < 8000;
   }
+  /* Снимаем экранирование у строк из JSON-состояния страницы. */
+  function gisUnescapeJson(s) {
+    return String(s || "")
+      .replace(/\\\\/g, "\\")
+      .replace(/\\n/g, "\n")
+      .replace(/\\r/g, "\r")
+      .replace(/\\t/g, "\t")
+      .replace(/\\"/g, '"')
+      .replace(/\\u([0-9a-f]{4})/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
+  }
+
   function gisDecode(text) {
     var s = String(text || "");
     return s
@@ -630,6 +641,35 @@
     }
     var m = /(\d[\d\s.]*)\s*(?:₽|руб\.?|р\.)/i.exec(gisDecodeEntities(gisStrip(art)));
     return m ? { num: m[1], cur: "₽" } : null;
+  }
+
+  /* Название в нижнем регистре без знаков — ключ для сопоставления карточки
+     прайса с записью товара в JSON-состоянии страницы. */
+  function gisNormName(s) {
+    return String(s || "").toLowerCase().replace(/ё/g, "е")
+      .replace(/[^a-zа-я0-9]+/gi, " ").trim();
+  }
+
+  /* Фото услуг лежат не в самих карточках прайса (там серые заглушки),
+     а в JSON страницы: "market":{"products":{ "<id>": { product: { name,
+     description, images: ["https://cachizerN.2gis.com/market/….jpg"] } } } }.
+     Достаём их и строим карту «название → ссылка на картинку». */
+  function gisParsePhotos(html) {
+    var map = {};
+    var chunks = String(html || "").split('"product":{');
+    for (var i = 1; i < chunks.length; i++) {
+      var ch = chunks[i].slice(0, 4000);
+      var nm = /^"id":"\d+","name":"((?:[^"\\]|\\.)*)"/.exec(ch);
+      var im = /"images":\[([^\]]*)\]/.exec(ch);
+      if (!nm || !im) continue;
+      var name = gisDecodeEntities(gisUnescapeJson(nm[1]));
+      var url = /"(https?:[^"]*?\.(?:jpg|jpeg|png|webp)[^"]*)"/i.exec(im[1]);
+      if (!url) continue;
+      var u = url[1].replace(/\{width\}/gi, "400").replace(/\{height\}/gi, "400");
+      var key = gisNormName(name);
+      if (key && !map[key]) map[key] = u;
+    }
+    return map;
   }
 
   function gisParseArticles(html) {
@@ -748,6 +788,13 @@
     var items = gisParseArticles(html);
     if (!items.length) items = gisFromJson(html);
     if (!items.length) items = gisFromText(html);
+    var photos = gisParsePhotos(html);
+    items.forEach(function (it) {
+      if (!it.photo) {
+        var key = gisNormName(it.name);
+        if (key && photos[key]) it.photo = photos[key];
+      }
+    });
     var seen = {};
     items = items.filter(function (it) {
       var k = String(it.name || "").trim().toLowerCase();
