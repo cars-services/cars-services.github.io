@@ -145,7 +145,16 @@
   var onUnauthorized = function () { showAuth(); };
 
   function apiError(res, fallback) {
-    return (res && res.data && res.data.message) ? res.data.message : fallback;
+    var m = res && res.data && res.data.message;
+    var map = {
+      data_too_large: "Слишком много данных: сервер не принимает столько услуг или такие длинные тексты.",
+      bad_data: "Данные не прошли проверку: проверьте названия, цены и описания услуг.",
+      forbidden: "Нет прав сохранять этот сайт.",
+      site_not_found: "Сайт не найден.",
+      backend_not_configured: "Сохранение выключено: не настроен сервер."
+    };
+    if (m && map[m]) return map[m];
+    return m || fallback;
   }
 
   function offlineError() {
@@ -337,7 +346,9 @@
     return Backend.admin.updateSite(currentSlug, state).then(function (res) {
       if (res.status === 401) { onUnauthorized(); return false; }
       if (!res.ok) {
-        if (errorId) showError(errorId, apiError(res, "Не удалось сохранить изменения."));
+        var msg = apiError(res, "Не удалось сохранить изменения.");
+        if (errorId) showError(errorId, msg);
+        else if (statusId) showStatus(statusId, msg, 6000);
         return false;
       }
       if (res.data && res.data.settings) state = res.data.settings;
@@ -346,7 +357,9 @@
       if (statusId) showStatus(statusId);
       return true;
     }).catch(function () {
-      if (errorId) showError(errorId, offlineError());
+      var msg = offlineError();
+      if (errorId) showError(errorId, msg);
+      else if (statusId) showStatus(statusId, msg, 6000);
       return false;
     });
   }
@@ -997,24 +1010,32 @@
     showStatus("services-status", "Разобрано услуг: " + items.length, 4000);
     gisRenderList();
   });
-$("save-services").addEventListener("click", function () {
+  $("save-services").addEventListener("click", function () {
     var err = "";
     for (var i = 0; i < state.services.length; i++) {
       var svc = state.services[i];
       if (!svc.name || !svc.name.trim()) { err = "У услуги " + (i + 1) + " нет названия."; break; }
-      if (svc.name.trim().length > 60) { err = "Название услуги " + (i + 1) + " слишком длинное."; break; }
       if (!svc.price || !svc.price.trim()) { err = "У услуги " + (i + 1) + " нет цены."; break; }
       if (svc.photo && !isSafeImage(svc.photo)) { err = "У услуги " + (i + 1) + " недопустимый адрес фото."; break; }
     }
     if (err) { showStatus("services-status", err, 4000); return; }
 
+    /* Сервер хранит не более 60 услуг. Предупреждаем заранее и понятно,
+       вместо молчаливого отказа при сохранении. */
+    if (state.services.length > 60) {
+      showStatus("services-status", "Сейчас " + state.services.length + " услуг, а сохранить можно не более 60. Удалите лишние и повторите.", 6000);
+      return;
+    }
+
+    /* Приводим поля к серверным лимитам, чтобы длинные названия и описания
+       не блокировали сохранение. */
     state.services = state.services.map(function (svc) {
       return {
         id: svc.id,
-        name: svc.name.trim(),
-        desc: (svc.desc || "").trim(),
-        price: svc.price.trim(),
-        photo: (svc.photo || "").trim()
+        name: svc.name.trim().slice(0, 120),
+        desc: (svc.desc || "").trim().slice(0, 400),
+        price: svc.price.trim().slice(0, 60),
+        photo: (svc.photo || "").trim().slice(0, 400)
       };
     });
 

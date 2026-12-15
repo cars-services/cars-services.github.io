@@ -25,7 +25,7 @@ declare
     "name": 60, "tagline": 140, "phone": 40, "address": 200, "hours": 120,
     "telegram": 500, "gis": 500, "accent": 9, "hero": 300
   }'::jsonb;
-  svc_limits jsonb := '{"id": 40, "name": 60, "desc": 200, "price": 40, "photo": 300}'::jsonb;
+  svc_limits jsonb := '{"id": 40, "name": 120, "desc": 400, "price": 60, "photo": 400}'::jsonb;
 begin
   if p_data is null then
     return '{}'::jsonb;
@@ -58,7 +58,7 @@ begin
     if jsonb_typeof(cleaned -> 'services') <> 'array' then
       raise exception 'bad_data';
     end if;
-    if jsonb_array_length(cleaned -> 'services') > 24 then
+    if jsonb_array_length(cleaned -> 'services') > 60 then
       raise exception 'data_too_large';
     end if;
     if exists (
