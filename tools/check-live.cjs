@@ -73,10 +73,17 @@ async function main() {
     title: document.title,
     config: document.documentElement.getAttribute('data-config'),
     brand: document.querySelector('.brand-name') ? document.querySelector('.brand-name').textContent.trim() : null,
-    phone: document.querySelector('.header-phone') ? document.querySelector('.header-phone').textContent.trim() : null,
+    phone: (() => {
+      const a = document.getElementById('header-phone');
+      return a && !a.hidden ? a.textContent.trim() : null;
+    })(),
     days: document.querySelectorAll('.day').length,
     services: document.querySelectorAll('.service-card').length,
-    hero: (document.querySelector('.hero') || {}).hidden === false,
+    hero: (() => {
+      const media = document.getElementById('hero-media');
+      const img = document.getElementById('hero-photo');
+      return !!media && !media.hidden && !!img && img.naturalWidth > 0;
+    })(),
     stubText: document.getElementById('stub-page') ? document.getElementById('stub-page').innerText.trim() : null,
     visibleText: document.body.innerText.trim().slice(0, 200)
   })`;
@@ -86,11 +93,25 @@ async function main() {
                    (e.method === "Runtime.exceptionThrown"))
     .map((e) => (e.params.entry ? e.params.entry.text : e.params.exceptionDetails.text));
 
-  const failed = events
+  const failedAll = events
     .filter((e) => e.method === "Network.responseReceived" && e.params.response.status >= 400)
     .map((e) => e.params.response.status + " " + e.params.response.url);
 
-  console.log(JSON.stringify({ url: URL_TO_CHECK, page: r.result.result.value, consoleErrors: errors, failedRequests: failed }, null, 2));
+  /* На GitHub Pages адреса вида /<slug>/ отдаются из 404.html с кодом 404 —
+     это штатная оболочка, а не поломка. Такой 404 не считаем ошибкой. */
+  const docPath = URL_TO_CHECK.replace(/\/$/, "");
+  const isShell = (line) => line === "404 " + docPath || line === "404 " + docPath + "/";
+  const failed = failedAll.filter((line) => !isShell(line));
+  const shell404 = failedAll.some(isShell);
+  const cleanErrors = shell404 ? errors.filter((t) => !/Failed to load resource.*404/.test(t)) : errors;
+
+  console.log(JSON.stringify({
+    url: URL_TO_CHECK,
+    page: r.result.result.value,
+    consoleErrors: cleanErrors,
+    failedRequests: failed,
+    shellFrom404: shell404
+  }, null, 2));
 
   ws.close();
   chrome.kill();
