@@ -17,14 +17,14 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/admin-manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="admin.css?v=26">
+  <link rel="stylesheet" href="admin.css?v=27">
 </head>
 <body>
   <!-- Экран входа -->
   <div class="auth" id="auth-screen">
     <div class="auth-visual" aria-hidden="true">
       <div class="auth-visual-brand">
-        <span class="auth-mark"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-3 8-7 10-4-2-7-5.6-7-10V6l7-3z"/><path d="M9.2 11.8l2 2 3.6-3.8"/></svg></span>
+        <span class="auth-mark brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-3 8-7 10-4-2-7-5.6-7-10V6l7-3z"/><path d="M9.2 11.8l2 2 3.6-3.8"/></svg></span>
         <span>Garant Workspace</span>
       </div>
       <div class="auth-visual-copy">
@@ -95,7 +95,7 @@
   <div class="admin" id="admin-app" hidden>
     <header class="admin-header">
       <div class="admin-header-inner">
-        <div class="admin-brand">Автосервис</div>
+      <div class="admin-brand"><span class="admin-brand-mark brand-mark" aria-hidden="true"></span><span class="admin-brand-name">Автосервис</span></div>
         <nav class="tabs" role="tablist" aria-label="Разделы панели">
           <button class="tab" role="tab" aria-selected="true" aria-controls="tab-bookings" data-tab="bookings" type="button">Заявки</button>
           <button class="tab" role="tab" aria-selected="false" aria-controls="tab-services" data-tab="services" type="button">Услуги</button>
@@ -396,6 +396,6 @@
   <script src="backend-config.js?v=14"></script>
   <script src="backend.js?v=16"></script>
   <script src="theme.js?v=17"></script>
-  <script src="admin.js?v=27"></script>
+  <script src="admin.js?v=28"></script>
 </body>
 </html>

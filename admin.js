@@ -108,7 +108,10 @@
       root.setProperty("--accent-rgb", rgb.r + ", " + rgb.g + ", " + rgb.b);
       root.setProperty("--accent-soft", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.22)");
     }
-    if (window.GarantTheme) GarantTheme.favicon(value);
+    if (window.GarantTheme) {
+      GarantTheme.favicon(value);
+      GarantTheme.logo(value);
+    }
   }
 
   function imageHref(v) {
@@ -837,8 +840,11 @@
       messageEl.hidden = !message;
     }
 
-    var brandEl = document.querySelector(".admin-brand");
-    if (brandEl) brandEl.textContent = "Автосервис";
+    var brandEls = document.querySelectorAll(".admin-brand");
+    for (var bi = 0; bi < brandEls.length; bi++) {
+      var brandName = brandEls[bi].querySelector(".admin-brand-name") || brandEls[bi];
+      brandName.textContent = "Автосервис";
+    }
     var pub = $("publish-btn");
     if (pub) pub.hidden = true;
     var siteLink = $("site-link");
