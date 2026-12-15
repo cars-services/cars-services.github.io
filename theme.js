@@ -44,15 +44,36 @@ window.GarantTheme = (function () {
     return "data:image/svg+xml," + encodeURIComponent(svg);
   }
 
-  /* Знак сайта для логотипа в шапке и подвале. Отдельный от иконки вкладки:
-     у той оранжевый фон с тёмной шестернёй, а в логотипе цветная плашка
-     с белой шестернёй. Кружок уже, чем у иконки приложения. */
+  /* Светлый ли цвет акцента: на светлом знак должен быть тёмным, иначе
+     белая шестерёнка на светлой плашке не видна. Тот же порог, что у
+     inkFor в app.js: выбираем, что контрастнее — белое или тёмное. */
+  function channel(value) {
+    var v = value / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  function glyphFor(color) {
+    var h = String(color).replace("#", "");
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6 || !/^[0-9a-fA-F]{6}$/.test(h)) return "#ffffff";
+    var num = parseInt(h, 16);
+    var r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+    var lum = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    var onWhite = 1.05 / (lum + 0.05);
+    var onBlack = (lum + 0.05) / 0.05;
+    return onWhite > onBlack ? "#ffffff" : "#0a0a0c";
+  }
+
+  /* Знак сайта для логотипа в шапке и подвале: шестерёнка на плашке цвета
+     акцента. Цвет шестерёнки — по контрасту с плашкой: на светлом акценте
+     тёмная, на тёмном — белая. Кружок уже, чем у иконки приложения. */
   function logoSvg(color) {
+    var ink = glyphFor(color);
     var ray = '<polygon points="' + RAYS.map(function (r) {
       return r.map(function (p) { return p[0] + "," + p[1]; }).join(" ");
     }).join(" ") + '"/>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
-      '<g fill="#ffffff"><circle cx="256" cy="256" r="150"/>' + ray + '</g>' +
+      '<g fill="' + ink + '"><circle cx="256" cy="256" r="150"/>' + ray + '</g>' +
       '<circle cx="256" cy="256" r="78" fill="' + color + '"/></svg>';
   }
 
