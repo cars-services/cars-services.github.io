@@ -278,6 +278,8 @@ input[type="file"].input::file-selector-button {
   align-items: start;
 }
 .service-editor {
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r);
@@ -287,8 +289,8 @@ input[type="file"].input::file-selector-button {
 .service-editor-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
+  gap: 14px;
+  padding: 14px 18px 12px;
   min-width: 0;
 }
 .service-editor-thumb {
@@ -321,20 +323,26 @@ input[type="file"].input::file-selector-button {
 .service-editor-summary {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
   flex: 1 1 auto;
 }
 .service-editor-name {
   font-weight: 600;
   font-size: 15px;
+  line-height: 1.25;
   color: var(--text);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-.service-editor-price { font-size: 12.5px; color: var(--muted); }
-.service-editor-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.service-editor-price { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.service-editor-actions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 0 18px 14px;
+}
+.service-editor-actions .btn { flex: 1 1 0; min-height: 34px; font-size: 12px; }
 .service-editor-body { padding: 16px 18px 18px; }
 .service-editor-body[hidden] { display: none; }
 .service-editor-body .field + .field { margin-top: 12px; }
@@ -345,7 +353,7 @@ input[type="file"].input::file-selector-button {
 .service-editor-num {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 26px;
+  font-size: 20px;
   color: var(--accent);
   line-height: 1;
 }
@@ -684,8 +692,8 @@ input[type="file"].input::file-selector-button {
   /* Услуги */
   #services-editor { gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
   .service-editor { border-radius: 20px; }
-  .service-editor-head { gap: 10px; padding: 12px 14px; }
-  .service-editor-num { font-size: 24px; }
+  .service-editor-head { gap: 10px; padding: 12px 14px 10px; }
+  .service-editor-num { font-size: 18px; }
   .service-editor-body { padding: 14px; }
   .service-editor .field { margin-bottom: 12px; }
   #add-service { margin-top: 10px; border-style: dashed; }
@@ -1458,12 +1466,8 @@ textarea.input {
   border-bottom: 1px solid var(--line);
 }
 
-.service-editor-num {
-  font-size: 24px;
-  color: var(--accent);
-}
+.service-editor-num { font-size: 18px; color: var(--accent); }
 
-.service-editor-head .btn { min-height: 34px; font-size: 12px; }
 
 .preview-img {
   border-radius: 12px;

@@ -388,8 +388,8 @@
 
     var head = el("div", "service-editor-head");
     head.appendChild(thumb);
-    head.appendChild(el("span", "service-editor-num", String(i + 1).padStart(2, "0")));
     var summary = el("div", "service-editor-summary");
+    summary.appendChild(el("span", "service-editor-num", String(i + 1).padStart(2, "0")));
     summary.appendChild(el("span", "service-editor-name", svc.name && svc.name.trim() ? svc.name.trim() : "Без названия"));
     summary.appendChild(el("span", "service-editor-price", svc.price && svc.price.trim() ? svc.price.trim() : "цена не указана"));
     head.appendChild(summary);
@@ -411,8 +411,8 @@
     var actions = el("div", "service-editor-actions");
     actions.appendChild(toggleBtn);
     actions.appendChild(delBtn);
-    head.appendChild(actions);
     card.appendChild(head);
+    card.appendChild(actions);
     card.appendChild(body);
 
     toggleBtn.addEventListener("click", function () {
