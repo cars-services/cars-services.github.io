@@ -374,6 +374,17 @@
 
     var head = el("div", "service-editor-head");
     head.appendChild(el("span", "service-editor-num", String(i + 1).padStart(2, "0")));
+    var summary = el("div", "service-editor-summary");
+    summary.appendChild(el("span", "service-editor-name", svc.name && svc.name.trim() ? svc.name.trim() : "Без названия"));
+    summary.appendChild(el("span", "service-editor-price", svc.price && svc.price.trim() ? svc.price.trim() : "цена не указана"));
+    head.appendChild(summary);
+
+    var body = el("div", "service-editor-body");
+
+    var toggleBtn = el("button", "btn btn-ghost btn-sm service-editor-toggle", "Изменить");
+    toggleBtn.type = "button";
+    toggleBtn.setAttribute("aria-expanded", "false");
+
     var delBtn = el("button", "btn btn-ghost btn-sm", "Удалить");
     delBtn.type = "button";
     delBtn.addEventListener("click", function () {
@@ -382,29 +393,46 @@
       state.services.splice(i, 1);
       renderServiceEditors();
     });
-    head.appendChild(delBtn);
+    var actions = el("div", "service-editor-actions");
+    actions.appendChild(toggleBtn);
+    actions.appendChild(delBtn);
+    head.appendChild(actions);
     card.appendChild(head);
+    card.appendChild(body);
+
+    toggleBtn.addEventListener("click", function () {
+      var open = card.classList.toggle("is-open");
+      body.hidden = !open;
+      toggleBtn.textContent = open ? "Свернуть" : "Изменить";
+      toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
 
     var nameInput = el("input", "input");
     nameInput.type = "text";
     nameInput.value = svc.name || "";
     nameInput.placeholder = "Название";
-    nameInput.addEventListener("input", function () { state.services[i].name = nameInput.value; });
-    card.appendChild(field("Название", nameInput));
+    nameInput.addEventListener("input", function () {
+      state.services[i].name = nameInput.value;
+      summary.firstChild.textContent = nameInput.value.trim() || "Без названия";
+    });
+    body.appendChild(field("Название", nameInput));
 
     var priceInput = el("input", "input");
     priceInput.type = "text";
     priceInput.value = svc.price || "";
     priceInput.placeholder = "от 1 500 ₽";
-    priceInput.addEventListener("input", function () { state.services[i].price = priceInput.value; });
-    card.appendChild(field("Цена", priceInput));
+    priceInput.addEventListener("input", function () {
+      state.services[i].price = priceInput.value;
+      summary.lastChild.textContent = priceInput.value.trim() || "цена не указана";
+    });
+    body.appendChild(field("Цена", priceInput));
 
     var descInput = el("textarea", "input textarea");
     descInput.rows = 2;
     descInput.value = svc.desc || "";
     descInput.placeholder = "Описание";
     descInput.addEventListener("input", function () { state.services[i].desc = descInput.value; });
-    card.appendChild(field("Описание", descInput));
+    body.appendChild(field("Описание", descInput));
 
     var urlInput = el("input", "input");
     urlInput.type = "text";
@@ -414,7 +442,7 @@
       state.services[i].photo = urlInput.value.trim();
       renderPreview(preview, urlInput.value);
     });
-    card.appendChild(field("Фото (URL)", urlInput));
+    body.appendChild(field("Фото (URL)", urlInput));
 
     var fileInput = el("input", "input");
     fileInput.type = "file";
@@ -434,10 +462,11 @@
         fileInput.value = "";
       });
     });
-    card.appendChild(field("Или файл (до 2 MB)", fileInput));
+    body.appendChild(field("Или файл (до 2 MB)", fileInput));
 
-    card.appendChild(preview);
+    body.appendChild(preview);
     renderPreview(preview, svc.photo);
+    body.hidden = true;
 
     return card;
   }
