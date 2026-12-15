@@ -505,7 +505,6 @@
   /* Ссылка вида .../firm/<id>/tab/prices/offer/<offerId> — забираем прайс
      фирмы и раскладываем его в карточки: название, цена, описание, фото. */
   var GIS_HOSTS = ["2gis.ru", "2gis.com", "2gis.kz", "2gis.kg", "2gis.by", "2gis.uz", "2gis.am", "2gis.az", "2gis.ge", "2gis.tj"];
-  var GIS_PROXIES = ["https://r.jina.ai/", "https://api.allorigins.win/raw?url="];
   var gisState = { items: [], slug: "", firmId: "" };
 
   function gisParseUrl(raw) {
@@ -530,25 +529,48 @@
     };
   }
 
+  /* 2ГИС не отдаёт браузеру CORS-заголовок, поэтому напрямую fetch не проходит.
+     Грузим через несколько публичных прокси по очереди; чтобы не упереться
+     в антибот, убираем из запроса браузерные заголовки (важно: 2ГИС отдаёт
+     полную страницу серверному запросу без браузерного User-Agent). */
+  var GIS_PROXIES = [
+    "https://api.allorigins.win/raw?url=",
+    "https://api.codetabs.com/v1/proxy?quest=",
+    "https://corsproxy.io/?url=",
+    "https://thingproxy.freeboard.io/fetch/"
+  ];
+
   function gisFetchText(target) {
-    function once(u) {
-      return fetch(u, { headers: { Accept: "text/html,application/xhtml+xml,application/json" }, cache: "no-store" })
-        .then(function (res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          return res.text();
-        });
+    function once(u, bare) {
+      var opts = { method: "GET", cache: "no-store", credentials: "omit", redirect: "follow" };
+      if (bare) opts.headers = { Accept: "text/html" };
+      return fetch(u, opts).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.text();
+      });
     }
-    return once(target).catch(function () {
-      var next = GIS_PROXIES.slice();
-      return (function retry() {
-        if (!next.length) throw new Error("Не удалось открыть страницу 2ГИС. Проверьте ссылку и связь.");
-        var proxy = next.shift();
-        var u = proxy.indexOf("?") !== -1 ? proxy + encodeURIComponent(target) : proxy + target;
-        return once(u).catch(retry);
-      })();
+    var attempts = [];
+    GIS_PROXIES.forEach(function (proxy) {
+      attempts.push(proxy.indexOf("?") !== -1 ? proxy + encodeURIComponent(target) : proxy + target);
     });
+    return (function tryNext(i) {
+      if (i >= attempts.length) {
+        throw new Error("Не удалось открыть страницу 2ГИС: прокси-сервисы недоступны. Откройте страницу в браузере, скопируйте её текст (Ctrl+U → Ctrl+A → Ctrl+C) и вставьте в поле «Текст страницы».");
+      }
+      return once(attempts[i], true).then(function (html) {
+        if (gisLooksLikeCaptcha(html)) throw new Error("captcha");
+        return html;
+      }).catch(function () {
+        return tryNext(i + 1);
+      });
+    })(0);
   }
 
+  function gisLooksLikeCaptcha(html) {
+    var s = String(html || "");
+    if (s.length > 50000) return false;
+    return /servicepipe|js-challenge|captcha|__captcha|spinner-container/i.test(s) && s.length < 8000;
+  }
   function gisDecode(text) {
     var s = String(text || "");
     return s
@@ -580,6 +602,60 @@
   /* Запись услуги в JSON 2ГИС — это объект: имя, цена, описание, фото.
      Берём только то, что до начала следующей записи, чтобы цена
      соседней услуги не прилипала к этой. */
+  /* Реальная страница прайса 2ГИС: каждая услуга — <article>, внутри
+     название в div._m0otqk, описание в span._ksc2xc, цена — два спана
+     (число в _f9pg1j5 + «₽» в _1x8uqijr). Классы хешируются, поэтому
+     опираемся на них лишь как на подсказку, а данные берём по структуре. */
+  function gisStrip(html) {
+    return String(html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function gisDecodeEntities(s) {
+    return String(s || "")
+      .replace(/&quot;/gi, '"').replace(/&laquo;/gi, "«").replace(/&raquo;/gi, "»")
+      .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(Number(n)); })
+      .replace(/&amp;/gi, "&").replace(/\u00a0/g, " ");
+  }
+
+  function gisPriceFromArticle(art) {
+    var spans = art.match(/<span[^>]*>[^<]*<\/span>/g) || [];
+    for (var i = 0; i < spans.length; i++) {
+      var t = gisDecodeEntities(gisStrip(spans[i]));
+      if (/^\d[\d\s.]*$/.test(t)) {
+        var j = i + 1 < spans.length ? gisDecodeEntities(gisStrip(spans[i + 1])) : "";
+        if (/^(₽|руб\.?|р\.)$/i.test(j) || !j) return { num: t.replace(/\s/g, " "), cur: j || "₽" };
+      }
+      var both = /^(\d[\d\s.]*)\s*(₽|руб\.?|р\.)$/i.exec(t);
+      if (both) return { num: both[1], cur: both[2] };
+    }
+    var m = /(\d[\d\s.]*)\s*(?:₽|руб\.?|р\.)/i.exec(gisDecodeEntities(gisStrip(art)));
+    return m ? { num: m[1], cur: "₽" } : null;
+  }
+
+  function gisParseArticles(html) {
+    var arts = String(html || "").match(/<article[\s\S]*?<\/article>/g) || [];
+    var out = [];
+    for (var i = 0; i < arts.length; i++) {
+      var art = arts[i];
+      var nameEl = /class="[^"]*(?:_m0otqk|article-title)[^"]*"[^>]*>([\s\S]{1,300}?)<\/(?:div|span|h\d)>/.exec(art);
+      var name = nameEl ? gisDecodeEntities(gisStrip(nameEl[1])) : "";
+      if (!name) {
+        var b = /<div[^>]*class="[^"]*"[^>]*>([^<]{3,160})<\/div>/.exec(art);
+        name = b ? gisDecodeEntities(b[1].trim()) : "";
+      }
+      if (!name || name.length < 2) continue;
+      var descEl = /class="[^"]*(?:_ksc2xc|article-description)[^"]*"[^>]*>([\s\S]{1,1200}?)<\/span>/.exec(art);
+      var desc = descEl ? gisDecodeEntities(gisStrip(descEl[1])).slice(0, 300) : "";
+      var pr = gisPriceFromArticle(art);
+      var price = pr ? ("от " + pr.num.replace(/\s|\./g, "").replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " ₽") : "";
+      var imgM = /<img[^>]+(?:src|data-src)="([^"]+)"/i.exec(art);
+      out.push({ name: name, price: price, desc: desc, photo: imgM ? imgM[1] : "" });
+    }
+    return out;
+  }
+
+  /* Запасные разборщики: если страница пришла не в виде <article>, пробуем
+     вытащить данные из JSON-снимка или из простого текста. */
   function gisFromJson(html) {
     var out = [];
     var seen = {};
@@ -593,12 +669,7 @@
       var from = starts[i].at;
       var to = i + 1 < starts.length ? starts[i + 1].at : Math.min(html.length, from + 1200);
       var chunk = html.slice(from, Math.min(to, from + 1600));
-      var plain = gisDecode(chunk);
-      var priceM = GIS_PRICE_RE.exec(plain);
-      if (!priceM) {
-        var numPM = /"(?:price|prices?|cost|priceMin|price_min)"\s*:\s*"?(\d[\d\s.]{1,12})"?/.exec(chunk);
-        if (numPM) priceM = ["от " + numPM[1].replace(/\s|\./g, "") + " ₽"];
-      }
+      var priceM = GIS_PRICE_RE.exec(gisDecode(chunk));
       var dm = /"(?:description|text|shortDescription)"\s*:\s*"((?:[^"\\]|\\.){0,400})"/.exec(chunk);
       var im = /"((?:https?:)?\/\/[^"\\]+\.(?:jpg|jpeg|png|webp)[^"\\]*)"/i.exec(chunk);
       if (!priceM && !dm) continue;
@@ -612,17 +683,7 @@
     }
     return out;
   }
-  function gisUnescapeJson(v) {
-    try { return JSON.parse('"' + String(v).replace(/"/g, '\\"').replace(/\\"/g, '"') + '"'); }
-    catch (e) {
-      return String(v).replace(/\\"/g, '"').replace(/\\n/g, " ").replace(/\\u([0-9a-f]{4})/gi, function (mm, h) {
-        return String.fromCharCode(parseInt(h, 16));
-      });
-    }
-  }
 
-  /* Если готового JSON нет — читаем текст страницы построчно:
-     название строкой, следом цена и описание. */
   function gisFromText(html) {
     var lines = gisDecode(html).split(/\n+/).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(function (s) { return s.length > 1; });
     var out = [];
@@ -635,7 +696,7 @@
         var cand = lines[k];
         if (cand.length < 3 || cand.length > 90) continue;
         if (GIS_PRICE_RE.test(cand)) continue;
-        if (/^(цены|услуги|прайс|отзывы|меню|меню и цены)/i.test(cand)) continue;
+        if (/^(цены|услуги|прайс|отзывы|меню)/i.test(cand)) continue;
         name = cand;
         break;
       }
@@ -643,14 +704,14 @@
       var key = name.toLowerCase();
       if (seen[key]) continue;
       seen[key] = true;
-      var desc = lines[i + 1] && lines[i + 1] !== name && !GIS_PRICE_RE.test(lines[i + 1]) && lines[i + 1].length > 12 ? lines[i + 1] : "";
-      out.push({ name: name, price: gisNormPrice(lines[i]), desc: desc, photo: "" });
+      out.push({ name: name, price: gisNormPrice(lines[i]), desc: "", photo: "" });
     }
     return out;
   }
 
   function gisParsePage(html, offerId) {
-    var items = gisFromJson(html);
+    var items = gisParseArticles(html);
+    if (items.length < 2) items = gisFromJson(html);
     if (items.length < 2) {
       var textItems = gisFromText(html);
       if (textItems.length > items.length) items = textItems;
@@ -663,11 +724,7 @@
       return true;
     });
     if (offerId) {
-      items.sort(function (a, b) {
-        var pa = gisOfferScore(a, offerId);
-        var pb = gisOfferScore(b, offerId);
-        return pb - pa;
-      });
+      items.sort(function (a, b) { return gisOfferScore(b, offerId) - gisOfferScore(a, offerId); });
     }
     return items.slice(0, 60);
   }
@@ -676,7 +733,6 @@
     var probe = String(item.desc || "") + " " + String(item.photo || "");
     return probe.indexOf(offerId) !== -1 ? 1 : 0;
   }
-
   function gisRenderList() {
     var list = $("import-gis-list");
     list.textContent = "";
@@ -828,7 +884,30 @@
     }
   });
 
-  $("save-services").addEventListener("click", function () {
+    /* Запасной путь: если прокси-сервисы не отвечают, текст страницы 2ГИС
+     можно вставить вручную (Ctrl+U → Ctrl+A → Ctrl+C). */
+  $("import-gis-paste-run").addEventListener("click", function () {
+    var hint = $("import-gis-hint");
+    var raw = ($("import-gis-paste").value || "").trim();
+    if (raw.length < 200) {
+      hint.textContent = "Вставьте исходный код страницы 2ГИС (Ctrl+U, затем Ctrl+A и Ctrl+C).";
+      showStatus("services-status", "Текст страницы пустой.", 4000);
+      return;
+    }
+    var items = gisParsePage(raw, "");
+    if (!items.length) {
+      hint.textContent = "В этом тексте не нашлось услуг с ценами. Скопируйте всю страницу целиком.";
+      showStatus("services-status", "Услуги не найдены.", 4000);
+      gisRenderList();
+      return;
+    }
+    gisState.items = items;
+    gisState.firmId = "";
+    hint.textContent = "Найдено " + items.length + " услуг. Снимите галочки с лишних и нажмите «Добавить выбранные».";
+    showStatus("services-status", "Разобрано услуг: " + items.length, 4000);
+    gisRenderList();
+  });
+$("save-services").addEventListener("click", function () {
     var err = "";
     for (var i = 0; i < state.services.length; i++) {
       var svc = state.services[i];

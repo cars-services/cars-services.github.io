@@ -429,6 +429,17 @@ input[type="file"].input::file-selector-button {
   margin-top: 12px;
 }
 .import-gis-actions[hidden] { display: none; }
+.import-gis-manual { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.import-gis-manual > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+.import-gis-manual[open] > summary { color: var(--text); }
+.import-gis-paste {
+  width: 100%;
+  min-height: 90px;
+  margin-top: 8px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  resize: vertical;
+}
 @media (max-width: 560px) {
   .import-gis-row { flex-direction: column; }
   .import-gis-row .btn { width: 100%; }

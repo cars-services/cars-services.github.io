@@ -17,7 +17,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="/admin-manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="admin.css?v=31">
+  <link rel="stylesheet" href="admin.css?v=32">
 </head>
 <body>
   <!-- Экран входа -->
@@ -173,6 +173,12 @@
             <button class="btn btn-primary" id="import-gis-run" type="submit">Импортировать</button>
           </div>
           <p class="import-gis-hint" id="import-gis-hint">Вставьте ссылку на прайс или на оффер из 2ГИС — названия, цены, описания и фото подтянутся автоматически.</p>
+          <details class="import-gis-manual" id="import-gis-manual">
+            <summary>Не загружается? Вставим текст страницы вручную</summary>
+            <p class="import-gis-hint">Откройте ссылку на прайс в браузере, нажмите Ctrl+U (исходный код страницы), выделите всё (Ctrl+A) и скопируйте (Ctrl+C). Вставьте сюда текст и нажмите «Разобрать вставленное».</p>
+            <textarea class="input import-gis-paste" id="import-gis-paste" rows="4" spellcheck="false" placeholder="Сюда вставьте HTML страницы 2ГИС"></textarea>
+            <div class="import-gis-row" style="margin-top:8px"><button class="btn btn-ghost" id="import-gis-paste-run" type="button">Разобрать вставленное</button></div>
+          </details>
           <div class="import-gis-list" id="import-gis-list" hidden></div>
           <div class="import-gis-actions" id="import-gis-actions" hidden>
             <button class="btn btn-primary" id="import-gis-apply" type="button">Добавить выбранные</button>
@@ -413,6 +419,6 @@
   <script src="backend-config.js?v=14"></script>
   <script src="backend.js?v=16"></script>
   <script src="theme.js?v=17"></script>
-  <script src="admin.js?v=32"></script>
+  <script src="admin.js?v=33"></script>
 </body>
 </html>
