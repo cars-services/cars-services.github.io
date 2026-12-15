@@ -27,7 +27,8 @@ const SITE_DATA = {
   hours: "Ежедневно 9:00–20:00",
   telegram: "",
   gis: "",
-  accent: "#ff5a1f",
+  /* MOCK_ACCENT — чтобы проверять сайты с другим цветом акцента. */
+  accent: process.env.MOCK_ACCENT || "#ff5a1f",
   hero: "assets/photos/hero-workshop.jpg",
   services: [
     { id: "s1", name: "Диагностика", desc: "Поиск неисправности и смета.", price: "от 1 500 ₽", photo: "assets/photos/srv-diagnostic.jpg" },

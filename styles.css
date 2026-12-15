@@ -12,7 +12,9 @@
   --muted-2: #7d848e;
   --accent: #ff5a1f;
   --accent-hover: #ff7139;
-  --accent-ink: #140800;
+  --accent-light: #ff8a52;
+  --accent-deep: #d94a12;
+  --accent-ink: #1f0b04;
   --accent-soft: rgba(255, 90, 31, 0.12);
   --ok: #3ddc97;
   --radius: 14px;
@@ -2257,7 +2259,7 @@ body {
   height: 880px;
   background:
     radial-gradient(42% 52% at 14% -4%, rgba(var(--accent-rgb), 0.2), transparent 70%),
-    radial-gradient(38% 46% at 88% 2%, rgba(88, 116, 255, 0.11), transparent 72%),
+    radial-gradient(38% 46% at 88% 2%, rgba(var(--accent-rgb), 0.1), transparent 72%),
     radial-gradient(60% 40% at 50% 108%, rgba(var(--accent-rgb), 0.06), transparent 70%);
 }
 
@@ -2398,7 +2400,7 @@ h1,
 
 .brand-mark {
   border-radius: 50%;
-  background: conic-gradient(from 210deg, var(--accent-hover), var(--accent), #ff9a5e, var(--accent));
+  background: conic-gradient(from 210deg, var(--accent-hover), var(--accent), var(--accent-light), var(--accent));
   box-shadow:
     0 10px 26px -6px rgba(var(--accent-rgb), 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.4);
@@ -2438,8 +2440,8 @@ h1,
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #ff8a52, var(--accent) 58%, #e94c11);
-  color: #1a0a02;
+  background: linear-gradient(180deg, var(--accent-light), var(--accent) 58%, var(--accent-deep));
+  color: var(--accent-ink);
   box-shadow:
     0 20px 44px -18px rgba(var(--accent-rgb), 0.85),
     inset 0 1px 0 rgba(255, 255, 255, 0.38),
@@ -2459,7 +2461,7 @@ h1,
 .btn-primary:hover::after { transform: translateX(130%); }
 
 .btn-primary:hover {
-  background: linear-gradient(180deg, #ff9a68, var(--accent-hover) 58%, #f05212);
+  background: linear-gradient(180deg, var(--accent-light), var(--accent-hover) 58%, var(--accent-deep));
   box-shadow:
     0 24px 52px -16px rgba(var(--accent-rgb), 0.95),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
@@ -2702,7 +2704,7 @@ h1,
 }
 
 .day[aria-pressed="true"] {
-  background: linear-gradient(180deg, #ff8a52, var(--accent) 62%, #ea4f13);
+  background: linear-gradient(180deg, var(--accent-light), var(--accent) 62%, var(--accent-deep));
   box-shadow:
     0 18px 38px -14px rgba(var(--accent-rgb), 0.9),
     inset 0 1px 0 rgba(255, 255, 255, 0.4);

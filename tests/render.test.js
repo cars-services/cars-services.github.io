@@ -300,3 +300,24 @@ test("сцена и движение — отдельные необязател
   assert.match(motion, /prefers-reduced-motion: reduce/);
   assert.match(motion, /IntersectionObserver/);
 });
+
+
+test("цвет оформления берётся из акцента сайта, а не зашит оранжевым", () => {
+  /* Значения по умолчанию в :root — только для первого кадра до прихода
+     настроек; всё остальное должно идти через --accent* токены. */
+  const css = read("styles.css");
+  const outsideRoot = css.replace(/:root\s*\{[^}]*\}/g, "");
+  for (const literal of ["#ff8a52", "#ff9a5e", "#e94c11", "#ea4f13", "#ff9a68", "#f05212", "#1a0a02", "88, 116, 255"]) {
+    assert.ok(!outsideRoot.includes(literal), "зашитый цвет вне токенов: " + literal);
+  }
+
+  const app = read("app.js");
+  for (const token of ["--accent-light", "--accent-deep", "--accent-ink", "inkFor"]) {
+    assert.ok(app.includes(token), "app.js: нет " + token);
+  }
+
+  /* Акцент приходит из настроек после старта скриптов — сцена обязана
+     перечитывать его перед отрисовкой, иначе останется оранжевой. */
+  const scene = read("scene.js");
+  assert.match(scene, /function draw\([^)]*\) \{[\s\S]{0,400}?readAccent\(\)/);
+});

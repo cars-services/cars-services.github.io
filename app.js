@@ -175,6 +175,34 @@
       return n.toString(16).padStart(2, "0");
     }).join("");
   }
+  function darken(hex, amount) {
+    var c = hexToRgb(hex);
+    if (!c) return hex;
+    var r = Math.max(0, Math.round(c.r * (1 - amount)));
+    var g = Math.max(0, Math.round(c.g * (1 - amount)));
+    var b = Math.max(0, Math.round(c.b * (1 - amount)));
+    return "#" + [r, g, b].map(function (n) {
+      return n.toString(16).padStart(2, "0");
+    }).join("");
+  }
+  function linearChannel(value) {
+    var v = value / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+  /* Текст поверх акцента: на светлом — тёмный, на тёмном — белый.
+     Тёмный чернильный цвет выводим из самого акцента, чтобы он был
+     в тон (у оранжевого — коричневатый, у синего — тёмно-синий). */
+  function inkFor(hex, rgb) {
+    var lum = 0.2126 * linearChannel(rgb.r) + 0.7152 * linearChannel(rgb.g) + 0.0722 * linearChannel(rgb.b);
+    var ink = darken(hex, 0.88);
+    var inkRgb = hexToRgb(ink);
+    var inkLum = inkRgb
+      ? 0.2126 * linearChannel(inkRgb.r) + 0.7152 * linearChannel(inkRgb.g) + 0.0722 * linearChannel(inkRgb.b)
+      : 0.005;
+    var onWhite = 1.05 / (lum + 0.05);
+    var onInk = (lum + 0.05) / (inkLum + 0.05);
+    return onWhite > onInk ? "#ffffff" : ink;
+  }
 
   /* ---------- Экраны ---------- */
   var navEls = Array.prototype.slice.call(document.querySelectorAll("[data-nav]"));
@@ -233,10 +261,13 @@
     var root = document.documentElement.style;
     root.setProperty("--accent", color);
     root.setProperty("--accent-hover", lighten(color, 0.15));
+    root.setProperty("--accent-light", lighten(color, 0.24));
+    root.setProperty("--accent-deep", darken(color, 0.16));
     var rgb = hexToRgb(color);
     if (rgb) {
       root.setProperty("--accent-rgb", rgb.r + ", " + rgb.g + ", " + rgb.b);
       root.setProperty("--accent-soft", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.13)");
+      root.setProperty("--accent-ink", inkFor(color, rgb));
     }
     if (window.GarantTheme) GarantTheme.favicon(color);
   }
