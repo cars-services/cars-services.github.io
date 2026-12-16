@@ -505,9 +505,12 @@
         el.setAttribute("href", telegram);
         el.setAttribute("target", "_blank");
         el.setAttribute("rel", "noopener noreferrer");
+        el.hidden = false;
       } else {
         el.removeAttribute("href");
         el.removeAttribute("target");
+        el.removeAttribute("rel");
+        el.hidden = true;
       }
     });
 

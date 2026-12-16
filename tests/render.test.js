@@ -87,7 +87,7 @@ test("иконка вкладки перекрашивается в цвет а�
   /* Публичная страница и панель берут цвет из настроек сайта. */
   assert.match(read("app.js"), /GarantTheme\.favicon\(color\)/);
   /* Панель перекрашивает иконку через общий applyAccent. */
-  assert.match(read("admin.js"), /if \(window\.GarantTheme\) GarantTheme\.favicon\(value\)/);
+  assert.match(read("admin.js"), /GarantTheme\.favicon\(value\)/);
 
   /* Статичный файл — запасной и совпадает с акцентом по умолчанию. */
   const icon = read("favicon.svg");

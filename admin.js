@@ -14,31 +14,26 @@
   var MAX_FILE = 2 * 1024 * 1024;
   var PASSWORD_MIN = 8;
 
-  /* Заготовка формы, пока в базе нет сохранённых настроек: первая же
-     загрузка из Supabase заменяет её реальными значениями. Список услуг
-     совпадает с app.js — меняйте оба файла вместе. */
+  /* Нейтральная заготовка формы. Здесь НЕ должно быть данных конкретного
+     автосервиса: новый сайт и любой сайт с незаполненными полями остаются
+     пустыми, а не наследуют чужой контент. Реальные значения приходят из
+     Supabase и перекрывают эту заготовку. */
   var DEFAULTS = {
-    name: "Гарант авто",
-    tagline: "Ремонт и обслуживание автомобилей",
-    phone: "+7 (495) 857-01-21",
-    address: "Москва, улица Адмирала Корнилова, вл1а ст5",
-    hours: "Ежедневно 9:00–20:00",
-    telegram: "https://t.me/+79686073131",
-    gis: "https://2gis.com/firm/70000001048812984",
+    name: "",
+    tagline: "",
+    phone: "",
+    address: "",
+    hours: "",
+    telegram: "",
+    gis: "",
     accent: "#ff5a1f",
-    hero: "assets/photos/hero-workshop.jpg",
-    services: [
-      { id: "s1", name: "Компьютерная диагностика", desc: "Причина неисправности и смета ремонта.", price: "от 1 500 ₽", photo: "assets/photos/srv-diagnostic.jpg" },
-      { id: "s2", name: "Техническое обслуживание", desc: "Масло, фильтры и технические жидкости.", price: "от 800 ₽", photo: "assets/photos/srv-oil.jpg" },
-      { id: "s3", name: "Ремонт ходовой и подвески", desc: "Амортизаторы, рычаги, стойки, подшипники.", price: "от 2 500 ₽", photo: "assets/photos/srv-suspension.jpg" },
-      { id: "s4", name: "Развал-схождение", desc: "Углы установки колёс на стенде.", price: "от 2 000 ₽", photo: "assets/photos/srv-alignment.jpg" },
-      { id: "s5", name: "Ремонт АКПП и МКПП", desc: "Диагностика и ремонт АКПП и МКПП.", price: "от 15 000 ₽", photo: "assets/photos/srv-gearbox.jpg" },
-      { id: "s6", name: "Кузовной ремонт", desc: "Геометрия, покраска, устранение вмятин.", price: "от 8 000 ₽", photo: "assets/photos/srv-body.jpg" }
-    ]
+    hero: "",
+    services: []
   };
 
-  /* Пустое {}/частичное хранилище: недостающие поля берём из заготовки,
-     но явно сохранённый пустой список услуг не подменяем. */
+  /* Пустое {}/частичное хранилище: недостающие поля остаются пустыми
+     (нейтральная заготовка выше), а не заполняются чужим контентом.
+     Явно сохранённый пустой список услуг не подменяем. */
   function withDefaults(saved) {
     var out = clone(DEFAULTS);
     var src = saved && typeof saved === "object" ? saved : {};
@@ -1330,7 +1325,7 @@
     if (!sel) return;
     var keep = sel.value;
     sel.textContent = "";
-    var blank = el("option", "", "Услуги из шаблона, тексты пустые");
+    var blank = el("option", "", "Пустой сайт — услуги и тексты без данных");
     blank.value = "__blank";
     sel.appendChild(blank);
     sitesList.forEach(function (site) {
